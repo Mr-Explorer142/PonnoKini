@@ -7,13 +7,32 @@ import {
     AvatarFallback,
     AvatarImage,
 } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import {
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
 import api from "@/api/axios";
 import {
+    AdminTable,
     EmptyState,
+    Field,
+    FilterBar,
     Loading,
     Notice,
     PageHeading,
     Pagination,
+    Panel,
 } from "./AdminShared";
 import { formatDate } from "./AdminFormat";
 
@@ -71,9 +90,13 @@ export default function AdminUsers() {
 
     const applySearch = (event) => {
         event.preventDefault();
+        const nextSearch = search.trim();
         setLoading(true);
         setPage(1);
-        setAppliedSearch(search.trim());
+        setAppliedSearch(nextSearch);
+        // The effect only reruns when a dependency changes; refresh explicitly
+        // when the same search is resubmitted on the first page.
+        if (page === 1 && appliedSearch === nextSearch) void loadUsers();
     };
 
     const createUser = async (event) => {
@@ -92,6 +115,7 @@ export default function AdminUsers() {
             setSearch("");
             setAppliedSearch("");
             setLoading(true);
+            if (page === 1 && appliedSearch === "") void loadUsers();
         } catch (requestError) {
             const validationError = Object.values(
                 requestError.response?.data?.errors ?? {},
@@ -163,6 +187,7 @@ export default function AdminUsers() {
                 action={
                     <Button
                         type="button"
+                        variant={createFormOpen ? "outline" : "default"}
                         onClick={() => {
                             setError("");
                             setNotice("");
@@ -182,239 +207,279 @@ export default function AdminUsers() {
             <Notice variant="success">{notice}</Notice>
             {createFormOpen && (
                 createdUser ? (
-                    <form
-                        onSubmit={verifyUserEmail}
-                        className="space-y-5 rounded-xl border border-border bg-card p-5 sm:p-6"
+                    <Panel
+                        title="Verify the new user’s email"
+                        description={
+                            <>
+                                A six-character code was sent to{" "}
+                                <strong className="font-medium text-foreground">
+                                    {createdUser.email}
+                                </strong>
+                                . Ask the account owner for their code and enter it
+                                here. The code expires in 10 minutes.
+                            </>
+                        }
                     >
-                        <div>
-                            <h3 className="font-semibold">Verify the new user’s email</h3>
-                            <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                                A six-character code was sent to <strong className="font-medium text-foreground">{createdUser.email}</strong>. Ask the account owner for their code and enter it here. The code expires in 10 minutes.
-                            </p>
-                        </div>
-                        <label className="flex max-w-sm flex-col gap-2 text-sm font-medium">
-                            Email verification code
-                            <Input
-                                required
-                                autoComplete="one-time-code"
-                                inputMode="text"
-                                maxLength={6}
-                                minLength={6}
-                                pattern="(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{6}"
-                                value={verificationCode}
-                                onChange={(event) =>
-                                    setVerificationCode(event.target.value.toUpperCase())
-                                }
-                                placeholder="A1B2C3"
-                                className="h-11 px-3 text-center font-mono text-lg tracking-[0.3em]"
-                            />
-                        </label>
-                        <div className="flex flex-wrap gap-2 pt-1">
-                            <Button type="submit" variant="cta" disabled={verifying}>
-                                {verifying ? "Verifying..." : "Verify email"}
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => {
-                                    setCreatedUser(null);
-                                    setVerificationCode("");
-                                    setNotice("");
-                                }}
+                        <form onSubmit={verifyUserEmail} className="space-y-5">
+                            <Field
+                                label="Email verification code"
+                                htmlFor="verification-code"
                             >
-                                Add another user
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                onClick={() => setCreateFormOpen(false)}
-                            >
-                                Verify later
-                            </Button>
-                        </div>
-                    </form>
-                ) : (
-                    <form
-                        onSubmit={createUser}
-                        className="space-y-5 rounded-xl border border-border bg-card p-5 sm:p-6"
-                    >
-                        <div>
-                            <h3 className="font-semibold">Create a user account</h3>
-                            <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                                The user will receive an email verification code. After verifying it, they can use Forgot password to set their own password.
-                            </p>
-                        </div>
-                        <div className="grid gap-x-5 gap-y-5 sm:grid-cols-2">
-                            <label className="flex flex-col gap-2 text-sm font-medium">
-                                Full name
                                 <Input
+                                    id="verification-code"
                                     required
-                                    maxLength={255}
-                                    autoComplete="name"
-                                    value={newUser.name}
+                                    autoComplete="one-time-code"
+                                    inputMode="text"
+                                    maxLength={6}
+                                    minLength={6}
+                                    pattern="(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{6}"
+                                    value={verificationCode}
                                     onChange={(event) =>
-                                        setNewUser({ ...newUser, name: event.target.value })
+                                        setVerificationCode(event.target.value.toUpperCase())
                                     }
-                                    className="h-10 px-3"
+                                    placeholder="A1B2C3"
+                                    className="h-11 text-center font-mono text-lg tracking-[0.3em]"
                                 />
-                            </label>
-                            <label className="flex flex-col gap-2 text-sm font-medium">
-                                Email address
-                                <Input
-                                    required
-                                    type="email"
-                                    maxLength={255}
-                                    autoComplete="email"
-                                    value={newUser.email}
-                                    onChange={(event) =>
-                                        setNewUser({ ...newUser, email: event.target.value })
-                                    }
-                                    className="h-10 px-3"
-                                />
-                            </label>
-                            <label className="flex flex-col gap-2 text-sm font-medium">
-                                Role
-                                <select
-                                    required
-                                    value={newUser.role}
-                                    onChange={(event) =>
-                                        setNewUser({ ...newUser, role: event.target.value })
-                                    }
-                                    className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+                            </Field>
+                            <div className="flex flex-wrap gap-2">
+                                <Button type="submit" variant="cta" loading={verifying}>
+                                    Verify email
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => {
+                                        setCreatedUser(null);
+                                        setVerificationCode("");
+                                        setNotice("");
+                                    }}
                                 >
-                                    <option value="customer">Customer</option>
-                                    <option value="admin">Admin</option>
-                                </select>
-                            </label>
-                            <div className="hidden sm:block" />
-                            <label className="flex flex-col gap-2 text-sm font-medium">
-                                Initial password
-                                <Input
+                                    Add another user
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={() => setCreateFormOpen(false)}
+                                >
+                                    Verify later
+                                </Button>
+                            </div>
+                        </form>
+                    </Panel>
+                ) : (
+                    <Panel
+                        title="Create a user account"
+                        description="The user will receive an email verification code. After verifying it, they can use Forgot password to set their own password."
+                    >
+                        <form onSubmit={createUser} className="space-y-5">
+                            <div className="grid gap-x-5 gap-y-5 sm:grid-cols-2">
+                                <Field label="Full name" htmlFor="new-user-name" required>
+                                    <Input
+                                        id="new-user-name"
+                                        required
+                                        maxLength={255}
+                                        autoComplete="name"
+                                        value={newUser.name}
+                                        onChange={(event) =>
+                                            setNewUser({ ...newUser, name: event.target.value })
+                                        }
+                                    />
+                                </Field>
+                                <Field label="Email address" htmlFor="new-user-email" required>
+                                    <Input
+                                        id="new-user-email"
+                                        required
+                                        type="email"
+                                        maxLength={255}
+                                        autoComplete="email"
+                                        value={newUser.email}
+                                        onChange={(event) =>
+                                            setNewUser({ ...newUser, email: event.target.value })
+                                        }
+                                    />
+                                </Field>
+                                <Field label="Role" htmlFor="new-user-role" required>
+                                    <Select
+                                        value={newUser.role}
+                                        onValueChange={(value) =>
+                                            setNewUser({ ...newUser, role: String(value ?? "") })
+                                        }
+                                    >
+                                        <SelectTrigger
+                                            id="new-user-role"
+                                            className="w-full text-base md:text-sm"
+                                        >
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="customer">Customer</SelectItem>
+                                            <SelectItem value="admin">Admin</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </Field>
+                                <div className="hidden sm:block" aria-hidden="true" />
+                                <Field
+                                    label="Initial password"
+                                    htmlFor="new-user-password"
                                     required
-                                    type="password"
-                                    minLength={8}
-                                    autoComplete="new-password"
-                                    value={newUser.password}
-                                    onChange={(event) =>
-                                        setNewUser({ ...newUser, password: event.target.value })
-                                    }
-                                    className="h-10 px-3"
-                                />
-                            </label>
-                            <label className="flex flex-col gap-2 text-sm font-medium">
-                                Confirm initial password
-                                <Input
+                                >
+                                    <Input
+                                        id="new-user-password"
+                                        required
+                                        type="password"
+                                        minLength={8}
+                                        autoComplete="new-password"
+                                        value={newUser.password}
+                                        onChange={(event) =>
+                                            setNewUser({ ...newUser, password: event.target.value })
+                                        }
+                                    />
+                                </Field>
+                                <Field
+                                    label="Confirm initial password"
+                                    htmlFor="new-user-password-confirmation"
                                     required
-                                    type="password"
-                                    minLength={8}
-                                    autoComplete="new-password"
-                                    value={newUser.password_confirmation}
-                                    onChange={(event) =>
-                                        setNewUser({
-                                            ...newUser,
-                                            password_confirmation: event.target.value,
-                                        })
-                                    }
-                                    className="h-10 px-3"
-                                />
-                            </label>
-                        </div>
-                        <div className="flex flex-wrap gap-2 pt-1">
-                            <Button type="submit" variant="cta" disabled={creating}>
-                                {creating ? "Creating account..." : "Create account"}
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => {
-                                    setCreateFormOpen(false);
-                                    setNewUser(emptyForm);
-                                }}
-                            >
-                                Cancel
-                            </Button>
-                        </div>
-                    </form>
+                                >
+                                    <Input
+                                        id="new-user-password-confirmation"
+                                        required
+                                        type="password"
+                                        minLength={8}
+                                        autoComplete="new-password"
+                                        value={newUser.password_confirmation}
+                                        onChange={(event) =>
+                                            setNewUser({
+                                                ...newUser,
+                                                password_confirmation: event.target.value,
+                                            })
+                                        }
+                                    />
+                                </Field>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                <Button type="submit" variant="cta" loading={creating}>
+                                    Create account
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => {
+                                        setCreateFormOpen(false);
+                                        setNewUser(emptyForm);
+                                    }}
+                                >
+                                    Cancel
+                                </Button>
+                            </div>
+                        </form>
+                    </Panel>
                 )
             )}
-            <form onSubmit={applySearch} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:max-w-xl sm:flex-row sm:items-center">
-                <label className="relative block flex-1">
-                    <span className="sr-only">Search users</span>
-                    <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                        value={search}
-                        onChange={(event) => setSearch(event.target.value)}
-                        placeholder="Search name or email"
-                        className="h-10 pl-9"
-                    />
-                </label>
-                <button type="submit" className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover">
-                    Search
-                </button>
+            <form onSubmit={applySearch} className="min-w-0">
+                <FilterBar>
+                    <Field
+                        label="Search users"
+                        htmlFor="user-search"
+                        className="sm:col-span-2 lg:col-span-3"
+                    >
+                        <div className="relative min-w-0">
+                            <Search
+                                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                                aria-hidden="true"
+                            />
+                            <Input
+                                id="user-search"
+                                type="search"
+                                value={search}
+                                onChange={(event) => setSearch(event.target.value)}
+                                placeholder="Search name or email"
+                                className="pl-9"
+                            />
+                        </div>
+                    </Field>
+                    <div className="flex min-w-0 items-end">
+                        <Button type="submit" loading={loading} className="w-full">
+                            Search
+                        </Button>
+                    </div>
+                </FilterBar>
             </form>
 
             {loading ? (
                 <Loading label="Loading users..." />
             ) : users.length ? (
-                <div className="overflow-hidden rounded-xl border border-border bg-card">
-                    <div className="overflow-x-auto">
-                        <table className="w-full min-w-[680px] text-left text-sm">
-                            <thead className="bg-muted/70 text-xs uppercase text-muted-foreground">
-                                <tr>
-                                    <th className="px-4 py-3 font-semibold">User</th>
-                                    <th className="px-4 py-3 font-semibold">Role</th>
-                                    <th className="px-4 py-3 font-semibold">Email status</th>
-                                    <th className="px-4 py-3 font-semibold">Joined</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-border">
-                                {users.map((user) => {
-                                    const isAdmin = user.roles?.includes("admin");
-                                    return (
-                                        <tr key={user.id}>
-                                            <td className="px-4 py-3">
-                                                <div className="flex items-center gap-3">
-                                                    <Avatar className="size-9">
-                                                        <AvatarImage
-                                                            src={user.avatar ?? undefined}
-                                                            alt={user.name}
-                                                        />
-                                                        <AvatarFallback className="bg-muted text-xs font-semibold text-muted-foreground">
-                                                            {user.name
-                                                                ?.split(/\s+/)
-                                                                .filter(Boolean)
-                                                                .slice(0, 2)
-                                                                .map((part) => part[0]?.toUpperCase())
-                                                                .join("") || "U"}
-                                                        </AvatarFallback>
-                                                    </Avatar>
-                                                    <span className="min-w-0">
-                                                        <span className="block font-medium">{user.name}</span>
-                                                        <span className="block text-xs text-muted-foreground">{user.email}</span>
-                                                    </span>
-                                                </div>
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium">
-                                                    {isAdmin && <ShieldCheck className="size-3.5" />}
-                                                    {user.roles?.length ? user.roles.join(", ") : "No role"}
+                <AdminTable minWidthClass="min-w-[680px]">
+                    <TableHeader>
+                        <TableRow className="bg-muted/60">
+                            <TableHead className="w-[40%]">User</TableHead>
+                            <TableHead>Role</TableHead>
+                            <TableHead>Email status</TableHead>
+                            <TableHead>Joined</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {users.map((user) => {
+                            const isAdmin = user.roles?.includes("admin");
+                            return (
+                                <TableRow key={user.id}>
+                                    <TableCell>
+                                        <div className="flex min-w-0 items-center gap-3">
+                                            <Avatar className="size-9">
+                                                <AvatarImage
+                                                    src={user.avatar ?? undefined}
+                                                    alt={user.name}
+                                                />
+                                                <AvatarFallback className="bg-muted text-xs font-semibold text-muted-foreground">
+                                                    {user.name
+                                                        ?.split(/\s+/)
+                                                        .filter(Boolean)
+                                                        .slice(0, 2)
+                                                        .map((part) => part[0]?.toUpperCase())
+                                                        .join("") || "U"}
+                                                </AvatarFallback>
+                                            </Avatar>
+                                            <span className="block min-w-0">
+                                                <span
+                                                    className="block max-w-[16rem] truncate font-medium"
+                                                    title={user.name}
+                                                >
+                                                    {user.name}
                                                 </span>
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                {user.email_verified_at ? (
-                                                    <span className="text-success">Verified</span>
-                                                ) : (
-                                                    <span className="text-warning-foreground dark:text-warning">Unverified</span>
-                                                )}
-                                            </td>
-                                            <td className="px-4 py-3 text-muted-foreground">{formatDate(user.created_at)}</td>
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+                                                <span
+                                                    className="block max-w-[16rem] truncate text-xs text-muted-foreground"
+                                                    title={user.email}
+                                                >
+                                                    {user.email}
+                                                </span>
+                                            </span>
+                                        </div>
+                                    </TableCell>
+                                    <TableCell>
+                                        <Badge variant="secondary" className="gap-1.5">
+                                            {isAdmin && <ShieldCheck aria-hidden="true" />}
+                                            {user.roles?.length ? user.roles.join(", ") : "No role"}
+                                        </Badge>
+                                    </TableCell>
+                                    <TableCell>
+                                        <Badge
+                                            variant="outline"
+                                            className={
+                                                user.email_verified_at
+                                                    ? "border-success/30 bg-success/10 text-success"
+                                                    : "border-warning/30 bg-warning/10 text-warning-foreground dark:text-warning"
+                                            }
+                                        >
+                                            {user.email_verified_at ? "Verified" : "Unverified"}
+                                        </Badge>
+                                    </TableCell>
+                                    <TableCell className="text-muted-foreground">
+                                        {formatDate(user.created_at)}
+                                    </TableCell>
+                                </TableRow>
+                            );
+                        })}
+                    </TableBody>
+                </AdminTable>
             ) : (
                 <EmptyState>No users match that search.</EmptyState>
             )}

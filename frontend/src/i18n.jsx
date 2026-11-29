@@ -466,6 +466,19 @@ const translations = new Map([
     ["Bags & Pouches", "ব্যাগ ও পাউচ"],
     ["Home Decor", "ঘর সাজানোর সামগ্রী"],
     ["Accessories & Gifts", "অ্যাক্সেসরিজ ও উপহার"],
+    ["Admin", "অ্যাডমিন"],
+    ["Clear all", "সব সরান"],
+    ["Customer benefits", "ক্রেতার সুবিধা"],
+    ["Discover what you'll love.", "আপনি যা পছন্দ করবেন তা আবিষ্কার করুন।"],
+    ["Order summary", "অর্ডার সারাংশ"],
+    ["PonnoKini customer", "পন্নকিনি ক্রেতা"],
+    ["Product images", "পণ্যের ছবি"],
+    ["Quantity", "পরিমাণ"],
+    ["Remove :filter filter", ":filter ফিল্টার সরান"],
+    ["Sign in with another account", "অন্য অ্যাকাউন্ট দিয়ে সাইন ইন করুন"],
+    ["Specifications", "বিশেষ উল্লেখ"],
+    ["We will copy your cart details so you can paste them into the selected chat. This does not reserve stock or place an order.", "আমরা আপনার কার্টের বিবরণ কপি করব, যাতে আপনি নির্বাচিত চ্যাটে পেস্ট করতে পারেন। এটি স্টক সংরক্ষণ বা অর্ডার দেওয়া নয়।"],
+    ["Wrong account?", "ভুল অ্যাকাউন্ট?"],
 ]);
 
 const getSavedLanguage = () => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
     LogOut,
@@ -18,6 +18,19 @@ import {
 } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+    Sheet,
+    SheetClose,
+    SheetContent,
+    SheetTitle,
+    SheetTrigger,
+} from "@/components/ui/sheet";
 import NotificationBell from "@/components/NotificationBell";
 import Logo from "@/components/Logo";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -53,12 +66,12 @@ function CatalogSearch({ search, onSubmit }) {
             role="search"
             aria-label={t("Search products")}
             onSubmit={(event) => onSubmit(event, query)}
-            className="order-3 w-full lg:order-none lg:mx-4 lg:max-w-md lg:flex-1"
+            className="order-3 w-full min-w-0 lg:order-none lg:mx-4 lg:max-w-lg lg:flex-1"
         >
             <label className="sr-only" htmlFor="catalog-search">
                 {t("Search products")}
             </label>
-            <span className="relative block">
+            <span className="relative block min-w-0">
                 <Search
                     aria-hidden="true"
                     className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-sidebar-foreground/60"
@@ -69,7 +82,7 @@ function CatalogSearch({ search, onSubmit }) {
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder={t("Search products")}
-                    className="h-10 pl-9 pr-12"
+                    className="min-w-0 pl-10 pr-12"
                 />
                 <Button
                     type="submit"
@@ -82,6 +95,44 @@ function CatalogSearch({ search, onSubmit }) {
                 </Button>
             </span>
         </form>
+    );
+}
+
+function CartBadge({ count }) {
+    if (count <= 0) return null;
+
+    return (
+        <span className="absolute -top-2 -right-3 flex size-5 min-w-5 items-center justify-center rounded-full bg-cta px-1 text-[10px] text-cta-foreground">
+            {count > 99 ? "99+" : count}
+        </span>
+    );
+}
+
+function getInitials(name) {
+    return (
+        name
+            ?.split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part) => part[0]?.toUpperCase())
+            .join("") || "U"
+    );
+}
+
+function AccountAvatar({ user, dark = false }) {
+    return (
+        <Avatar className="size-7 shrink-0">
+            <AvatarImage src={user?.avatar ?? undefined} alt={user?.name ?? t("Profile")} />
+            <AvatarFallback
+                className={
+                    dark
+                        ? "bg-sidebar-accent text-xs font-semibold text-sidebar-foreground"
+                        : "bg-secondary text-xs font-semibold text-secondary-foreground"
+                }
+            >
+                {getInitials(user?.name)}
+            </AvatarFallback>
+        </Avatar>
     );
 }
 
@@ -104,9 +155,21 @@ export default function Navbar({ theme, onToggleTheme }) {
     const isRegisterPage = location.pathname === "/register";
     const [menuOpen, setMenuOpen] = useState(false);
     const [accountMenuOpen, setAccountMenuOpen] = useState(false);
-    const menuButtonRef = useRef(null);
-    const closeButtonRef = useRef(null);
-    const drawerRef = useRef(null);
+
+    const openMobileMenu = () => {
+        setAccountMenuOpen(false);
+        setMenuOpen(true);
+    };
+
+    const closeMenus = () => {
+        setMenuOpen(false);
+        setAccountMenuOpen(false);
+    };
+
+    const handleMenuOpenChange = (open) => {
+        if (open) openMobileMenu();
+        else closeMenus();
+    };
 
     const submitCatalogSearch = (event, query) => {
         event.preventDefault();
@@ -118,308 +181,229 @@ export default function Navbar({ theme, onToggleTheme }) {
         setSearchParams(nextParams);
     };
 
-    useEffect(() => {
-        if (!menuOpen) return;
-
-        const previousOverflow = document.body.style.overflow;
-        const menuButton = menuButtonRef.current;
-        document.body.style.overflow = "hidden";
-        closeButtonRef.current?.focus();
-
-        const handleKeyDown = (event) => {
-            if (event.key === "Escape") {
-                setAccountMenuOpen(false);
-                setMenuOpen(false);
-            }
-        };
-
-        document.addEventListener("keydown", handleKeyDown);
-
-        return () => {
-            document.removeEventListener("keydown", handleKeyDown);
-            document.body.style.overflow = previousOverflow;
-            menuButton?.focus();
-        };
-    }, [menuOpen]);
-
     const handleLogout = async () => {
         await logout();
-        setMenuOpen(false);
-        setAccountMenuOpen(false);
+        closeMenus();
         navigate("/login");
     };
 
-    const handleDrawerKeyDown = (event) => {
-        if (event.key !== "Tab") return;
-
-        const focusableElements = drawerRef.current?.querySelectorAll(
-            "a[href], button:not([disabled])",
-        );
-        if (!focusableElements?.length) return;
-
-        const firstElement = focusableElements[0];
-        const lastElement = focusableElements[focusableElements.length - 1];
-
-        if (event.shiftKey && document.activeElement === firstElement) {
-            event.preventDefault();
-            lastElement.focus();
-        } else if (!event.shiftKey && document.activeElement === lastElement) {
-            event.preventDefault();
-            firstElement.focus();
-        }
-    };
-
     return (
-        <header className="border-b border-sidebar-border bg-sidebar text-sidebar-foreground shadow-sm">
-            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-y-3 px-4 py-3 sm:px-6 lg:flex-nowrap lg:px-8">
-                <Link to="/" className="inline-flex items-center">
-                    <Logo className="h-9 w-auto" inverse />
-                </Link>
+        <Sheet open={menuOpen} onOpenChange={handleMenuOpenChange}>
+            <header className="sticky top-0 z-sticky border-b border-sidebar-border bg-sidebar text-sidebar-foreground">
+                <div className="mx-auto flex w-full max-w-shell flex-wrap items-center gap-x-2 gap-y-3 px-4 py-3 sm:px-6 lg:flex-nowrap lg:gap-x-3 lg:px-8">
+                    <Link to="/" className="inline-flex min-h-10 min-w-0 items-center">
+                        <Logo className="h-9 w-auto max-w-full" inverse />
+                    </Link>
 
-                {catalogSearch && (
-                    <CatalogSearch
-                        key={catalogQuery}
-                        search={catalogQuery}
-                        onSubmit={submitCatalogSearch}
-                    />
-                )}
-
-                <nav className="hidden items-center gap-2 lg:flex">
-                    <ThemeToggle theme={theme} onToggleTheme={onToggleTheme} />
-                    <Button
-                        asChild
-                        variant="ghost"
-                        className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                    >
-                        <Link
-                            to="/cart"
-                            className="inline-flex items-center gap-2"
-                            aria-label={t("Cart, :count items", {
-                                count: cartCount,
-                            })}
-                        >
-                            <span className="relative">
-                                <ShoppingCart aria-hidden="true" />
-                                {cartCount > 0 && (
-                                    <span className="absolute -top-2 -right-3 flex size-5 items-center justify-center rounded-full bg-cta text-[10px] text-cta-foreground">
-                                        {cartCount > 99 ? "99+" : cartCount}
-                                    </span>
-                                )}
-                            </span>
-                            {t("Cart")}
-                        </Link>
-                    </Button>
-                    <Button
-                        asChild
-                        variant="ghost"
-                        className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                    >
-                        <Link
-                            to="/products"
-                            className="inline-flex items-center gap-2"
-                        >
-                            <ShoppingBag aria-hidden="true" />
-                            {t("Catalog")}
-                        </Link>
-                    </Button>
-                    {isAdmin && (
-                        <Link
-                            to="/admin"
-                            className="inline-flex h-8 items-center gap-2 rounded-lg px-2.5 text-sm font-medium text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                        >
-                            <LayoutDashboard aria-hidden="true" />
-                            {t("Admin")}
-                        </Link>
+                    {catalogSearch && (
+                        <CatalogSearch
+                            key={catalogQuery}
+                            search={catalogQuery}
+                            onSubmit={submitCatalogSearch}
+                        />
                     )}
 
-                    {isAuthenticated ? (
-                        <>
-                            <NotificationBell />
-                            <div className="relative">
+                    <nav className="ml-auto hidden items-center gap-1 lg:flex">
+                        <ThemeToggle theme={theme} onToggleTheme={onToggleTheme} />
+                        <Button
+                            asChild
+                            variant="ghost"
+                            className="min-w-0 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                        >
+                            <Link
+                                to="/cart"
+                                className="inline-flex items-center gap-2"
+                                aria-label={t("Cart, :count items", {
+                                    count: cartCount,
+                                })}
+                            >
+                                <span className="relative flex shrink-0 items-center justify-center">
+                                    <ShoppingCart aria-hidden="true" />
+                                    <CartBadge count={cartCount} />
+                                </span>
+                                <span className="truncate">{t("Cart")}</span>
+                            </Link>
+                        </Button>
+                        <Button
+                            asChild
+                            variant="ghost"
+                            className="min-w-0 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                        >
+                            <Link to="/products" className="inline-flex items-center gap-2">
+                                <ShoppingBag aria-hidden="true" />
+                                <span className="truncate">{t("Catalog")}</span>
+                            </Link>
+                        </Button>
+                        {isAdmin && (
+                            <Link
+                                to="/admin"
+                                className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2.5 text-small font-medium text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                            >
+                                <LayoutDashboard aria-hidden="true" />
+                                <span className="truncate">{t("Admin")}</span>
+                            </Link>
+                        )}
+
+                        {isAuthenticated ? (
+                            <>
+                                <NotificationBell />
+                                <DropdownMenu
+                                    open={accountMenuOpen}
+                                    onOpenChange={setAccountMenuOpen}
+                                >
+                                    <DropdownMenuTrigger
+                                        render={
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                className="max-w-40 min-w-0 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                                            />
+                                        }
+                                        aria-haspopup="menu"
+                                    >
+                                        <AccountAvatar user={user} dark />
+                                        <span className="truncate">
+                                            {user?.name ?? t("Profile")}
+                                        </span>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end" className="w-44">
+                                        <DropdownMenuItem
+                                            render={<Link to="/profile" />}
+                                            className="min-h-10"
+                                            onClick={() => setAccountMenuOpen(false)}
+                                        >
+                                            {t("Profile")}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem
+                                            render={<Link to="/orders" />}
+                                            className="min-h-10"
+                                            onClick={() => setAccountMenuOpen(false)}
+                                        >
+                                            {t("Orders")}
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                                <Button
+                                    className="cursor-pointer"
+                                    variant="outline"
+                                    onClick={handleLogout}
+                                >
+                                    <LogOut aria-hidden="true" />
+                                    {t("Logout")}
+                                </Button>
+                            </>
+                        ) : (
+                            <>
+                                <Button
+                                    asChild
+                                    variant="ghost"
+                                    className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                                >
+                                    <Link to="/login">{t("Log in")}</Link>
+                                </Button>
+                                <Button asChild variant="cta">
+                                    <Link to="/register">{t("Sign Up")}</Link>
+                                </Button>
+                            </>
+                        )}
+                    </nav>
+
+                    <div className="ml-auto flex min-w-0 items-center gap-1 lg:hidden">
+                        <ThemeToggle theme={theme} onToggleTheme={onToggleTheme} />
+                        <Button
+                            asChild
+                            variant="ghost"
+                            size="icon"
+                            className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                        >
+                            <Link
+                                to="/cart"
+                                aria-label={t("Cart, :count items", {
+                                    count: cartCount,
+                                })}
+                            >
+                                <span className="relative flex size-full items-center justify-center">
+                                    <ShoppingCart aria-hidden="true" />
+                                    <CartBadge count={cartCount} />
+                                </span>
+                            </Link>
+                        </Button>
+                        {isAuthenticated && <NotificationBell />}
+                        <SheetTrigger
+                            render={
                                 <Button
                                     type="button"
                                     variant="ghost"
-                                    className="max-w-full text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                                    aria-expanded={accountMenuOpen}
-                                    aria-haspopup="menu"
-                                    onClick={() =>
-                                        setAccountMenuOpen((open) => !open)
-                                    }
-                                >
-                                    <Avatar className="size-7">
-                                        <AvatarImage
-                                            src={user?.avatar ?? undefined}
-                                            alt={user?.name ?? t("Profile")}
-                                        />
-                                        <AvatarFallback className="bg-sidebar-accent text-xs font-semibold text-sidebar-foreground">
-                                            {user?.name
-                                                ?.split(/\s+/)
-                                                .filter(Boolean)
-                                                .slice(0, 2)
-                                                .map((part) => part[0]?.toUpperCase())
-                                                .join("") || "U"}
-                                        </AvatarFallback>
-                                    </Avatar>
-                                    <span className="break-all">
-                                        {user?.name ?? t("Profile")}
-                                    </span>
-                                </Button>
-                                {accountMenuOpen && (
-                                    <div
-                                        role="menu"
-                                        aria-label={t("Account options")}
-                                        className="absolute right-0 top-full z-20 mt-1 min-w-40 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
-                                    >
-                                        <Link
-                                            role="menuitem"
-                                            to="/profile"
-                                            className="block rounded-md px-3 py-2 text-sm hover:bg-muted"
-                                            onClick={() =>
-                                                setAccountMenuOpen(false)
-                                            }
-                                        >
-                                            {t("Profile")}
-                                        </Link>
-                                        <Link
-                                            role="menuitem"
-                                            to="/orders"
-                                            className="block rounded-md px-3 py-2 text-sm hover:bg-muted"
-                                            onClick={() =>
-                                                setAccountMenuOpen(false)
-                                            }
-                                        >
-                                            {t("Orders")}
-                                        </Link>
-                                    </div>
-                                )}
-                            </div>
-                            <Button
-                                className="cursor-pointer"
-                                variant="outline"
-                                onClick={handleLogout}
-                            >
-                                <LogOut aria-hidden="true" />
-                                {t("Logout")}
-                            </Button>
-                        </>
-                    ) : (
-                        <>
-                            <Button
-                                asChild
-                                variant="ghost"
-                                className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                            >
-                                <Link to="/login">{t("Log in")}</Link>
-                            </Button>
-                            <Button asChild variant="cta">
-                                <Link to="/register">{t("Sign Up")}</Link>
-                            </Button>
-                        </>
-                    )}
-                </nav>
-
-                <div className="flex items-center gap-1 lg:hidden">
-                    <ThemeToggle theme={theme} onToggleTheme={onToggleTheme} />
-                    <Button
-                        asChild
-                        variant="ghost"
-                        size="icon"
-                        className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                    >
-                        <Link
-                            to="/cart"
-                            aria-label={t("Cart, :count items", {
-                                count: cartCount,
-                            })}
+                                    size="icon"
+                                    className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                                    aria-controls="mobile-navigation"
+                                />
+                            }
+                            aria-label={t("Open navigation menu")}
+                            aria-expanded={menuOpen}
                         >
-                            <span className="relative">
-                                <ShoppingCart aria-hidden="true" />
-                                {cartCount > 0 && (
-                                    <span className="absolute -top-2 -right-3 flex size-5 items-center justify-center rounded-full bg-cta text-[10px] text-cta-foreground">
-                                        {cartCount > 99 ? "99+" : cartCount}
-                                    </span>
-                                )}
-                            </span>
-                        </Link>
-                    </Button>
-                    {isAuthenticated && <NotificationBell />}
-                    <Button
-                        ref={menuButtonRef}
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                        aria-label={t("Open navigation menu")}
-                        aria-expanded={menuOpen}
-                        aria-controls="mobile-navigation"
-                        onClick={() => setMenuOpen(true)}
-                    >
-                        <Menu aria-hidden="true" />
-                    </Button>
+                            <Menu aria-hidden="true" />
+                        </SheetTrigger>
+                    </div>
                 </div>
-            </div>
 
-            {menuOpen && (
-                <div className="fixed inset-0 z-50 lg:hidden">
-                    <button
-                        type="button"
-                        aria-label={t("Close navigation menu")}
-                        className="absolute inset-0 size-full cursor-pointer bg-black/40"
-                        onClick={() => setMenuOpen(false)}
-                    />
-                    <nav
-                        ref={drawerRef}
-                        id="mobile-navigation"
-                        role="dialog"
-                        aria-modal="true"
-                        aria-label={t("Navigation menu")}
-                        onKeyDown={handleDrawerKeyDown}
-                        className="absolute inset-y-0 right-0 flex w-[min(20rem,85vw)] flex-col gap-4 overflow-y-auto border-l border-border bg-background p-5 shadow-xl"
-                    >
-                        <div className="flex items-center justify-between border-b border-border pb-4">
+                <SheetContent
+                    side="right"
+                    showCloseButton={false}
+                    id="mobile-navigation"
+                    className="w-[min(20rem,85vw)] max-w-none border-l border-border bg-background p-0 sm:max-w-none"
+                >
+                    <SheetTitle className="sr-only">{t("Navigation menu")}</SheetTitle>
+                    <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
+                        <div className="flex min-w-0 items-center justify-between gap-2 border-b border-border pb-4">
                             <Link
                                 to="/"
-                                className="inline-flex items-center"
-                                onClick={() => setMenuOpen(false)}
+                                className="inline-flex min-w-0 items-center"
+                                onClick={closeMenus}
                             >
-                                <Logo className="h-8 w-auto" />
+                                <Logo className="h-8 w-auto max-w-full" />
                             </Link>
-                            <Button
-                                ref={closeButtonRef}
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                aria-label={t("Close navigation menu")}
-                                onClick={() => setMenuOpen(false)}
+                            <SheetClose
+                                render={
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label={t("Close navigation menu")}
+                                    />
+                                }
                             >
                                 <X aria-hidden="true" />
-                            </Button>
+                            </SheetClose>
                         </div>
 
-                        <div className="flex flex-col items-stretch gap-2">
+                        <nav
+                            aria-label={t("Navigation menu")}
+                            className="flex min-w-0 flex-col items-stretch gap-2"
+                        >
                             <Button
                                 asChild
                                 variant={isCatalogPage ? "cta" : "ghost"}
-                                className="justify-start"
+                                className="min-w-0 justify-start"
                             >
                                 <Link
                                     to="/products"
                                     className="inline-flex items-center gap-2"
-                                    onClick={() => setMenuOpen(false)}
+                                    onClick={closeMenus}
                                 >
                                     <ShoppingBag aria-hidden="true" />
-                                    {t("Catalog")}
+                                    <span className="truncate">{t("Catalog")}</span>
                                 </Link>
                             </Button>
 
                             {isAdmin && (
                                 <Link
                                     to="/admin"
-                                    className="inline-flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium text-foreground hover:bg-muted hover:text-cta"
-                                    onClick={() => setMenuOpen(false)}
+                                    className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2.5 text-small font-medium text-foreground hover:bg-muted hover:text-cta"
+                                    onClick={closeMenus}
                                 >
                                     <LayoutDashboard aria-hidden="true" />
-                                    {t("Admin")}
+                                    <span className="truncate">{t("Admin")}</span>
                                 </Link>
                             )}
 
@@ -428,56 +412,37 @@ export default function Navbar({ theme, onToggleTheme }) {
                                     <Button
                                         type="button"
                                         variant="ghost"
-                                        className="max-w-full justify-start"
+                                        className="max-w-full min-w-0 justify-start"
                                         aria-expanded={accountMenuOpen}
                                         aria-haspopup="menu"
                                         onClick={() =>
                                             setAccountMenuOpen((open) => !open)
                                         }
                                     >
-                                        <Avatar className="size-7">
-                                            <AvatarImage
-                                                src={user?.avatar ?? undefined}
-                                                alt={user?.name ?? t("Profile")}
-                                            />
-                                            <AvatarFallback className="bg-secondary text-xs font-semibold text-secondary-foreground">
-                                                {user?.name
-                                                    ?.split(/\s+/)
-                                                    .filter(Boolean)
-                                                    .slice(0, 2)
-                                                    .map((part) => part[0]?.toUpperCase())
-                                                    .join("") || "U"}
-                                            </AvatarFallback>
-                                        </Avatar>
-                                        <span className="break-all">
-                                            {user?.name ?? "Profile"}
+                                        <AccountAvatar user={user} />
+                                        <span className="truncate">
+                                            {user?.name ?? t("Profile")}
                                         </span>
                                     </Button>
                                     {accountMenuOpen && (
                                         <div
                                             role="menu"
                                             aria-label={t("Account options")}
-                                            className="ml-4 flex flex-col border-l border-border pl-3"
+                                            className="ml-4 flex min-w-0 flex-col border-l border-border pl-3"
                                         >
                                             <Link
                                                 role="menuitem"
                                                 to="/profile"
-                                                className="rounded-md px-3 py-2 text-sm hover:bg-muted"
-                                                onClick={() => {
-                                                    setAccountMenuOpen(false);
-                                                    setMenuOpen(false);
-                                                }}
+                                                className="inline-flex min-h-10 items-center rounded-md px-3 text-small hover:bg-muted"
+                                                onClick={closeMenus}
                                             >
                                                 {t("Profile")}
                                             </Link>
                                             <Link
                                                 role="menuitem"
                                                 to="/orders"
-                                                className="rounded-md px-3 py-2 text-sm hover:bg-muted"
-                                                onClick={() => {
-                                                    setAccountMenuOpen(false);
-                                                    setMenuOpen(false);
-                                                }}
+                                                className="inline-flex min-h-10 items-center rounded-md px-3 text-small hover:bg-muted"
+                                                onClick={closeMenus}
                                             >
                                                 {t("Orders")}
                                             </Link>
@@ -486,7 +451,7 @@ export default function Navbar({ theme, onToggleTheme }) {
                                     <Button
                                         type="button"
                                         variant="outline"
-                                        className="justify-start"
+                                        className="min-w-0 justify-start"
                                         onClick={handleLogout}
                                     >
                                         <LogOut aria-hidden="true" />
@@ -498,11 +463,11 @@ export default function Navbar({ theme, onToggleTheme }) {
                                     <Button
                                         asChild
                                         variant={isLoginPage ? "cta" : "ghost"}
-                                        className="justify-start"
+                                        className="min-w-0 justify-start"
                                     >
                                         <Link
                                             to="/login"
-                                            onClick={() => setMenuOpen(false)}
+                                            onClick={closeMenus}
                                         >
                                             {t("Log in")}
                                         </Link>
@@ -510,21 +475,21 @@ export default function Navbar({ theme, onToggleTheme }) {
                                     <Button
                                         asChild
                                         variant={isRegisterPage ? "cta" : "ghost"}
-                                        className="justify-start"
+                                        className="min-w-0 justify-start"
                                     >
                                         <Link
                                             to="/register"
-                                            onClick={() => setMenuOpen(false)}
+                                            onClick={closeMenus}
                                         >
                                             {t("Sign Up")}
                                         </Link>
                                     </Button>
                                 </>
                             )}
-                        </div>
-                    </nav>
-                </div>
-            )}
-        </header>
+                        </nav>
+                    </div>
+                </SheetContent>
+            </header>
+        </Sheet>
     );
 }

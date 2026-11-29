@@ -3,7 +3,10 @@ import useIsDark from "@/hooks/useIsDark";
 const LIGHT_LOGO = "/ponnokini-logo-light.svg";
 const DARK_LOGO = "/ponnokini-logo-dark.svg";
 
-export default function Logo({ className = "h-9 w-auto", inverse = false }) {
+export default function Logo({
+    className = "block h-9 w-auto max-w-full object-contain",
+    inverse = false,
+}) {
     const isDark = useIsDark();
     const useDarkLogo = inverse || isDark;
 

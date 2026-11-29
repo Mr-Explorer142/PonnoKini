@@ -1,12 +1,24 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Download, Package, ShoppingBag } from "lucide-react";
+import { CircleAlert, Download, Package, ShoppingBag } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+    Card,
+    CardContent,
+    CardFooter,
+    CardHeader,
+    CardTitle,
+} from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import EmptyState from "@/components/EmptyState";
+import ErrorState from "@/components/ErrorState";
+import PageHeader from "@/components/PageHeader";
+import PriceDisplay from "@/components/PriceDisplay";
 import api from "@/api/axios";
 import { getIntlLocale, t } from "@/i18n";
-
-const formatPrice = (price) =>
-    `৳${new Intl.NumberFormat(getIntlLocale()).format(Number(price) || 0)}`;
 
 const formatDate = (value) =>
     value
@@ -18,6 +30,21 @@ const formatDate = (value) =>
 
 const titleCase = (value = "") =>
     value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+const statusClasses = (value = "") => {
+    const status = value.toLowerCase();
+
+    if (["completed", "paid", "delivered"].includes(status)) {
+        return "border-success/30 bg-success/10 text-success";
+    }
+    if (["pending", "processing", "shipped", "unpaid"].includes(status)) {
+        return "border-warning/30 bg-warning/10 text-warning-foreground dark:text-warning";
+    }
+    if (["cancelled", "failed"].includes(status)) {
+        return "border-destructive/30 bg-destructive/10 text-destructive";
+    }
+    return "border-border bg-muted text-muted-foreground";
+};
 
 export default function Orders() {
     const [orders, setOrders] = useState([]);
@@ -86,23 +113,27 @@ export default function Orders() {
     };
 
     return (
-        <section className="mx-auto w-full max-w-4xl space-y-5">
-            <header>
-                <h1 className="text-2xl font-bold sm:text-3xl">{t("Your orders")}</h1>
-                <p className="mt-1 text-sm text-muted-foreground">
-                    {t("View order details and download invoices.")}
-                </p>
-            </header>
+        <section className="mx-auto w-full min-w-0 max-w-4xl space-y-6 py-2 sm:py-4">
+            <PageHeader
+                title={t("Your orders")}
+                description={t("View order details and download invoices.")}
+            />
 
             {error && (
-                <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-                    {t(error)}
-                </p>
+                <ErrorState
+                    title={t("Something went wrong. Please try again.")}
+                    description={t(error)}
+                />
             )}
+
             {downloadError && (
-                <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-                    {t(downloadError)}
-                </p>
+                <Alert
+                    variant="destructive"
+                    className="border-destructive/30 bg-destructive/10"
+                >
+                    <CircleAlert aria-hidden="true" />
+                    <AlertDescription>{t(downloadError)}</AlertDescription>
+                </Alert>
             )}
 
             {loading ? (
@@ -114,148 +145,229 @@ export default function Orders() {
                     {[1, 2].map((item) => (
                         <div
                             key={item}
-                            className="h-52 animate-pulse rounded-xl border border-border bg-card"
-                        />
+                            className="min-w-0 rounded-xl border border-border bg-card p-5 shadow-soft"
+                        >
+                            <div className="flex min-w-0 items-start justify-between gap-4">
+                                <Skeleton className="h-5 w-40 max-w-full" />
+                                <Skeleton className="h-4 w-24 max-w-full" />
+                            </div>
+                            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                                <Skeleton className="h-4 w-full" />
+                                <Skeleton className="h-4 w-full" />
+                                <Skeleton className="h-4 w-full" />
+                            </div>
+                            <Separator className="my-5" />
+                            <Skeleton className="h-4 w-2/3 max-w-full" />
+                            <Skeleton className="mt-3 h-4 w-1/2 max-w-full" />
+                        </div>
                     ))}
                 </div>
             ) : orders.length === 0 && !error ? (
-                <div className="rounded-xl border border-border bg-card px-5 py-12 text-center">
-                    <Package className="mx-auto size-10 text-muted-foreground" />
-                    <h2 className="mt-4 text-lg font-semibold">
-                        {t("No orders yet")}
-                    </h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        {t("Your completed checkouts will appear here.")}
-                    </p>
-                    <Button asChild variant="cta" className="mt-5 inline-flex items-center gap-2">
-                        <Link to="/products">
-                            <ShoppingBag aria-hidden="true" />
-                            {t("Browse products")}
-                        </Link>
-                    </Button>
-                </div>
+                <EmptyState
+                    icon={Package}
+                    title={t("No orders yet")}
+                    description={t("Your completed checkouts will appear here.")}
+                    action={
+                        <Button asChild variant="cta">
+                            <Link to="/products">
+                                <ShoppingBag aria-hidden="true" />
+                                {t("Browse products")}
+                            </Link>
+                        </Button>
+                    }
+                />
             ) : (
-                <div className="space-y-4" aria-busy={loading}>
+                <div className="space-y-5" aria-busy={loading}>
                     {orders.map((order) => (
-                        <article
+                        <Card
                             key={order.id}
-                            className="rounded-xl border border-border bg-card p-4 sm:p-6"
+                            className="w-full min-w-0 border-border shadow-soft"
                         >
-                            <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-start sm:justify-between">
-                                <div className="min-w-0">
-                                    <h2 className="break-all font-semibold">
-                                        {t("Order :number", {
-                                            number: order.order_number,
-                                        })}
-                                    </h2>
-                                    <p className="mt-1 text-sm text-muted-foreground">
-                                        {t("Placed :date", {
-                                            date: formatDate(order.created_at),
-                                        })}
-                                    </p>
+                            <CardHeader className="px-5 pt-5 sm:px-6">
+                                <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                    <div className="min-w-0 space-y-1.5">
+                                        <CardTitle className="text-h4 font-semibold">
+                                            <span
+                                                className="block truncate"
+                                                title={t("Order :number", {
+                                                    number: order.order_number,
+                                                })}
+                                            >
+                                                {t("Order :number", {
+                                                    number: order.order_number,
+                                                })}
+                                            </span>
+                                        </CardTitle>
+                                        <p className="text-small text-muted-foreground">
+                                            {t("Placed :date", {
+                                                date: formatDate(order.created_at),
+                                            })}
+                                        </p>
+                                    </div>
+                                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                                        <Badge
+                                            variant="outline"
+                                            className={statusClasses(order.status)}
+                                        >
+                                            {t(titleCase(order.status))}
+                                        </Badge>
+                                        <Badge
+                                            variant="outline"
+                                            className={statusClasses(
+                                                order.payment_status,
+                                            )}
+                                        >
+                                            {t(titleCase(order.payment_status))}
+                                        </Badge>
+                                    </div>
                                 </div>
+                            </CardHeader>
+
+                            <CardContent className="space-y-4 px-5 pb-5 sm:px-6">
+                                <div className="grid min-w-0 gap-3 text-small sm:grid-cols-3">
+                                    <div className="min-w-0">
+                                        <p className="text-muted-foreground">
+                                            {t("Order status:")}
+                                        </p>
+                                        <p className="truncate font-medium">
+                                            {t(titleCase(order.status))}
+                                        </p>
+                                    </div>
+                                    <div className="min-w-0">
+                                        <p className="text-muted-foreground">
+                                            {t("Payment:")}
+                                        </p>
+                                        <p className="truncate font-medium">
+                                            {t(titleCase(order.payment_status))}
+                                        </p>
+                                    </div>
+                                    <div className="min-w-0">
+                                        <p className="text-muted-foreground">
+                                            {t("Total:")}
+                                        </p>
+                                        <PriceDisplay
+                                            price={order.total_amount}
+                                            size="sm"
+                                        />
+                                    </div>
+                                </div>
+
+                                <Separator />
+
+                                <div className="min-w-0 space-y-3">
+                                    <h3 className="text-small font-semibold">
+                                        {t("Items (:count)", {
+                                            count: order.items?.length ?? 0,
+                                        })}
+                                    </h3>
+                                    {order.items?.map((item) => {
+                                        const itemName =
+                                            item.product?.name ??
+                                            t("Product no longer available");
+
+                                        return (
+                                            <div
+                                                key={item.id}
+                                                className="flex min-w-0 items-start justify-between gap-4 text-small"
+                                            >
+                                                <span
+                                                    className="min-w-0 truncate"
+                                                    title={itemName}
+                                                >
+                                                    <span className="font-medium">
+                                                        {itemName}
+                                                    </span>
+                                                    <span className="text-muted-foreground">
+                                                        {" "}
+                                                        × {item.quantity}
+                                                    </span>
+                                                </span>
+                                                <PriceDisplay
+                                                    price={item.subtotal}
+                                                    size="sm"
+                                                    className="shrink-0"
+                                                />
+                                            </div>
+                                        );
+                                    })}
+                                    <div className="flex min-w-0 items-center justify-between gap-4 text-small text-muted-foreground">
+                                        <span>{t("Delivery")}</span>
+                                        <PriceDisplay
+                                            price={order.delivery_charge}
+                                            size="sm"
+                                        />
+                                    </div>
+                                    {Number(order.discount_amount) > 0 && (
+                                        <div className="flex min-w-0 items-center justify-between gap-4 text-small text-success">
+                                            <span>{t("Discount")}</span>
+                                            <span className="shrink-0">
+                                                -<PriceDisplay
+                                                    price={order.discount_amount}
+                                                    size="sm"
+                                                    className="text-success"
+                                                />
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {order.shipping_address && (
+                                    <div className="min-w-0 space-y-1 border-t border-border pt-4 text-small">
+                                        <h3 className="font-semibold">
+                                            {t("Shipping address")}
+                                        </h3>
+                                        <p className="break-words text-muted-foreground">
+                                            {
+                                                [
+                                                    order.shipping_address.street,
+                                                    order.shipping_address.city,
+                                                    order.shipping_address.postal_code,
+                                                    order.shipping_address.country,
+                                                ]
+                                                    .filter(Boolean)
+                                                    .join(", ")
+                                            }
+                                        </p>
+                                        {order.shipping_address.phone && (
+                                            <p className="text-muted-foreground">
+                                                {order.shipping_address.phone}
+                                            </p>
+                                        )}
+                                    </div>
+                                )}
+                            </CardContent>
+
+                            <CardFooter className="flex flex-col items-stretch gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                                <Button
+                                    asChild
+                                    variant="link"
+                                    size="sm"
+                                    className="w-full justify-start px-0 sm:w-auto"
+                                >
+                                    <Link to={`/orders/${order.id}/track`}>
+                                        {t("Track your order")}
+                                    </Link>
+                                </Button>
                                 <Button
                                     type="button"
                                     variant="outline"
+                                    size="sm"
                                     className="w-full sm:w-auto"
+                                    loading={downloadingOrder === order.id}
                                     disabled={downloadingOrder !== null}
                                     onClick={() => downloadInvoice(order)}
                                 >
-                                    <Download aria-hidden="true" />
-                                    {downloadingOrder === order.id
-                                        ? t("Preparing invoice...")
-                                        : t("Download invoice")}
-                                </Button>
-                            </div>
-
-                            <div className="grid gap-3 py-4 text-sm sm:grid-cols-3">
-                                <p>
-                                    <span className="text-muted-foreground">
-                                        {t("Order status:")}{" "}
-                                    </span>
-                                    <span className="font-medium">
-                                        {t(titleCase(order.status))}
-                                    </span>
-                                </p>
-                                <p>
-                                    <span className="text-muted-foreground">
-                                        {t("Payment:")}{" "}
-                                    </span>
-                                    <span className="font-medium">
-                                        {t(titleCase(order.payment_status))}
-                                    </span>
-                                </p>
-                                <p>
-                                    <span className="text-muted-foreground">
-                                        {t("Total:")}{" "}
-                                    </span>
-                                    <span className="font-semibold">
-                                        {formatPrice(order.total_amount)}
-                                    </span>
-                                </p>
-                            </div>
-
-                            <div className="space-y-3 border-t border-border pt-4">
-                                <h3 className="text-sm font-semibold">
-                                    {t("Items (:count)", {
-                                        count: order.items?.length ?? 0,
-                                    })}
-                                </h3>
-                                {order.items?.map((item) => (
-                                    <div
-                                        key={item.id}
-                                        className="flex justify-between gap-4 text-sm"
-                                    >
-                                        <span className="min-w-0">
-                                            <span className="font-medium">
-                                                {item.product?.name ??
-                                                    t("Product no longer available")}
-                                            </span>
-                                            <span className="text-muted-foreground">
-                                                {" "}
-                                                × {item.quantity}
-                                            </span>
-                                        </span>
-                                        <span className="shrink-0">
-                                            {formatPrice(item.subtotal)}
-                                        </span>
-                                    </div>
-                                ))}
-                                <div className="flex justify-between gap-4 text-sm text-muted-foreground">
-                                    <span>{t("Delivery")}</span>
-                                    <span>{formatPrice(order.delivery_charge)}</span>
-                                </div>
-                                {Number(order.discount_amount) > 0 && (
-                                    <div className="flex justify-between gap-4 text-sm text-success">
-                                        <span>{t("Discount")}</span>
-                                        <span>-{formatPrice(order.discount_amount)}</span>
-                                    </div>
-                                )}
-                            </div>
-
-                            {order.shipping_address && (
-                                <div className="mt-4 border-t border-border pt-4 text-sm">
-                                    <h3 className="font-semibold">
-                                        {t("Shipping address")}
-                                    </h3>
-                                    <p className="mt-1 text-muted-foreground">
-                                        {[
-                                            order.shipping_address.street,
-                                            order.shipping_address.city,
-                                            order.shipping_address.postal_code,
-                                            order.shipping_address.country,
-                                        ]
-                                            .filter(Boolean)
-                                            .join(", ")}
-                                    </p>
-                                    {order.shipping_address.phone && (
-                                        <p className="text-muted-foreground">
-                                            {order.shipping_address.phone}
-                                        </p>
+                                    {downloadingOrder !== order.id && (
+                                        <Download aria-hidden="true" />
                                     )}
-                                </div>
-                            )}
-                        </article>
+                                    {t(
+                                        downloadingOrder === order.id
+                                            ? "Preparing invoice..."
+                                            : "Download invoice",
+                                    )}
+                                </Button>
+                            </CardFooter>
+                        </Card>
                     ))}
                 </div>
             )}
@@ -263,7 +375,7 @@ export default function Orders() {
             {!loading && lastPage > 1 && (
                 <nav
                     aria-label={t("Order history pages")}
-                    className="flex items-center justify-between"
+                    className="flex flex-wrap items-center justify-between gap-3"
                 >
                     <Button
                         type="button"
@@ -273,7 +385,7 @@ export default function Orders() {
                     >
                         {t("Previous")}
                     </Button>
-                    <span className="text-sm text-muted-foreground">
+                    <span className="text-small text-muted-foreground">
                         {t("Page :current of :total", {
                             current: page,
                             total: lastPage,

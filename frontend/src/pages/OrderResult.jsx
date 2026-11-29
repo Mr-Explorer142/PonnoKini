@@ -1,13 +1,30 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { CheckCircle2, CircleX, Download, ShoppingBag } from "lucide-react";
+import {
+    CheckCircle2,
+    CircleAlert,
+    CircleX,
+    Download,
+    LoaderCircle,
+    ShoppingBag,
+} from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardFooter,
+    CardHeader,
+    CardTitle,
+} from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import PriceDisplay from "@/components/PriceDisplay";
 import api from "@/api/axios";
 import { useCartStore } from "@/store/useCartStore";
-import { getIntlLocale, t } from "@/i18n";
-
-const formatPrice = (price) =>
-    `৳${new Intl.NumberFormat(getIntlLocale()).format(Number(price) || 0)}`;
+import { t } from "@/i18n";
 
 export default function OrderResult() {
     const [searchParams] = useSearchParams();
@@ -84,122 +101,179 @@ export default function OrderResult() {
         order?.payment_status === "failed" ||
         order?.payment_status === "cancelled";
 
+    const isSuccess = paid || codOrder;
+    const isPending = !paid && !codOrder && !failed;
+    const Icon = isSuccess ? CheckCircle2 : failed ? CircleX : LoaderCircle;
+    const heading = paid
+        ? t("Thank you for your order!")
+        : codOrder
+          ? t("Your order has been placed")
+          : failed
+            ? t("Payment was not completed")
+            : t("Checking your payment");
+    const description = paid
+        ? t("Your payment was successful and your order is now being processed.")
+        : codOrder
+          ? t("Pay cash when your order is delivered.")
+          : failed
+            ? t("Your order has not been marked as paid. You can return to your cart and try again.")
+            : t("Please wait while we confirm your order status.");
+
     return (
-        <section className="mx-auto max-w-2xl py-12">
-            <div className="rounded-2xl border border-border bg-card p-6 text-center sm:p-10">
-                {paid ? (
-                    <>
-                        <CheckCircle2 className="mx-auto size-14 text-success" />
-                        <h1 className="mt-4 text-3xl font-bold">
-                            {t("Thank you for your order!")}
-                        </h1>
-                        <p className="mt-3 text-muted-foreground">
-                            {t("Your payment was successful and your order is now being processed.")}
-                        </p>
-                        <div className="mt-6 rounded-xl bg-secondary/60 p-4 text-left text-sm">
-                            <p>
-                                <strong>{t("Order number:")}</strong>{" "}
-                                {order.order_number}
-                            </p>
-                            <p className="mt-1">
-                                <strong>{t("Order status:")}</strong>{" "}
-                                {t(order.status)}
-                            </p>
-                            <p className="mt-1">
-                                <strong>{t("Total paid:")}</strong>{" "}
-                                {formatPrice(order.total_amount)}
-                            </p>
+        <section className="mx-auto w-full min-w-0 max-w-2xl py-8 sm:py-12">
+            <Card className="w-full min-w-0 border-border shadow-soft">
+                <CardHeader className="items-center space-y-1.5 px-5 pt-7 text-center sm:px-8">
+                    <Icon
+                        className={`size-12 sm:size-14 ${
+                            isSuccess
+                                ? "text-success"
+                                : failed
+                                  ? "text-destructive"
+                                  : "animate-spin text-cta"
+                        }`}
+                        aria-hidden="true"
+                    />
+                    <CardTitle className="text-h3 font-bold sm:text-h2">
+                        {heading}
+                    </CardTitle>
+                    <CardDescription className="text-small leading-body">
+                        {description}
+                    </CardDescription>
+                </CardHeader>
+
+                <CardContent className="space-y-5 px-5 pb-6 sm:px-8">
+                    {(error ||
+                        (!orderId &&
+                            "We couldn't find the order associated with this payment.")) && (
+                        <Alert
+                            variant="destructive"
+                            className="border-destructive/30 bg-destructive/10"
+                        >
+                            <CircleAlert aria-hidden="true" />
+                            <AlertDescription>
+                                {t(error ||
+                                    "We couldn't find the order associated with this payment.")}
+                            </AlertDescription>
+                        </Alert>
+                    )}
+
+                    {isSuccess && order && (
+                        <div className="min-w-0 space-y-3 rounded-xl border border-border bg-muted/50 p-4 text-left text-small">
+                            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                                <span className="text-muted-foreground">
+                                    {t("Order number:")}
+                                </span>
+                                <span
+                                    className="min-w-0 truncate font-medium"
+                                    title={order.order_number}
+                                >
+                                    {order.order_number}
+                                </span>
+                            </div>
+                            <Separator />
+                            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                                <span className="text-muted-foreground">
+                                    {t("Order status:")}
+                                </span>
+                                <Badge
+                                    variant="secondary"
+                                    className="capitalize"
+                                >
+                                    {t(order.status)}
+                                </Badge>
+                            </div>
+                            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                                <span className="text-muted-foreground">
+                                    {t(paid ? "Total paid:" : "Total due:")}
+                                </span>
+                                <PriceDisplay
+                                    price={order.total_amount}
+                                    size="lg"
+                                />
+                            </div>
                         </div>
-                        <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+                    )}
+
+                    {failed && order && (
+                        <p className="text-center text-small text-muted-foreground">
+                            {t("Order number:")} {order.order_number}
+                        </p>
+                    )}
+
+                    {isPending && (
+                        <div
+                            className="space-y-3"
+                            role="status"
+                            aria-label={t("Checking your payment")}
+                        >
+                            <Skeleton className="mx-auto h-4 w-40 max-w-full" />
+                            <Skeleton className="mx-auto h-4 w-56 max-w-full" />
+                        </div>
+                    )}
+                </CardContent>
+
+                <CardFooter className="flex flex-col items-stretch gap-3 px-5 py-5 sm:flex-row sm:flex-wrap sm:justify-center">
+                    {paid && (
+                        <>
                             <Button
                                 type="button"
                                 variant="outline"
-                                disabled={downloading}
+                                loading={downloading}
                                 onClick={downloadInvoice}
                             >
-                                <Download aria-hidden="true" />
-                                {downloading
-                                    ? t("Preparing invoice...")
-                                    : t("Download invoice")}
+                                {!downloading && <Download aria-hidden="true" />}
+                                {t(
+                                    downloading
+                                        ? "Preparing invoice..."
+                                        : "Download invoice",
+                                )}
                             </Button>
-                            <Button asChild variant="cta" className="gap-2 px-4">
-                                <Link
-                                    to="/products"
-                                    className="inline-flex items-center gap-2"
-                                >
+                            <Button asChild variant="link">
+                                <Link to={`/orders/${order?.id}/track`}>
+                                    {t("Track your order")}
+                                </Link>
+                            </Button>
+                            <Button asChild variant="cta">
+                                <Link to="/products">
                                     <ShoppingBag aria-hidden="true" />
                                     {t("Continue shopping")}
                                 </Link>
                             </Button>
-                        </div>
-                    </>
-                ) : codOrder ? (
-                    <>
-                        <CheckCircle2 className="mx-auto size-14 text-success" />
-                        <h1 className="mt-4 text-3xl font-bold">
-                            {t("Your order has been placed")}
-                        </h1>
-                        <p className="mt-3 text-muted-foreground">
-                            {t("Pay cash when your order is delivered.")}
-                        </p>
-                        <div className="mt-6 rounded-xl bg-secondary/60 p-4 text-left text-sm">
-                            <p>
-                                <strong>{t("Order number:")}</strong>{" "}
-                                {order.order_number}
-                            </p>
-                            <p className="mt-1">
-                                <strong>{t("Order status:")}</strong>{" "}
-                                {t(order.status)}
-                            </p>
-                            <p className="mt-1">
-                                <strong>{t("Total due:")}</strong>{" "}
-                                {formatPrice(order.total_amount)}
-                            </p>
-                        </div>
-                        <div className="mt-6 flex justify-center">
+                        </>
+                    )}
+
+                    {codOrder && (
+                        <>
                             <Button asChild variant="outline">
                                 <Link to="/orders">{t("View your orders")}</Link>
                             </Button>
-                        </div>
-                    </>
-                ) : failed ? (
-                    <>
-                        <CircleX className="mx-auto size-14 text-destructive" />
-                        <h1 className="mt-4 text-3xl font-bold">
-                            {t("Payment was not completed")}
-                        </h1>
-                        <p className="mt-3 text-muted-foreground">
-                            {t("Your order has not been marked as paid. You can return to your cart and try again.")}
-                        </p>
-                        {order && (
-                            <p className="mt-4 text-sm text-muted-foreground">
-                                {t("Order number:")} {order.order_number}
-                            </p>
-                        )}
-                        <Button asChild variant="cta" className="mt-6">
-                            <Link to="/cart">{t("Return to cart")}</Link>
+                            <Button asChild variant="cta">
+                                <Link to="/products">
+                                    <ShoppingBag aria-hidden="true" />
+                                    {t("Continue shopping")}
+                                </Link>
+                            </Button>
+                        </>
+                    )}
+
+                    {failed && (
+                        <>
+                            <Button asChild variant="cta">
+                                <Link to="/cart">{t("Return to cart")}</Link>
+                            </Button>
+                            <Button asChild variant="outline">
+                                <Link to="/orders">{t("View your orders")}</Link>
+                            </Button>
+                        </>
+                    )}
+
+                    {isPending && (
+                        <Button asChild variant="outline">
+                            <Link to="/orders">{t("View your orders")}</Link>
                         </Button>
-                    </>
-                ) : (
-                    <>
-                        <div className="mx-auto size-10 animate-spin rounded-full border-4 border-primary/20 border-t-primary" />
-                        <h1 className="mt-4 text-2xl font-bold">
-                            {t("Checking your payment")}
-                        </h1>
-                        <p className="mt-2 text-muted-foreground">
-                            {t("Please wait while we confirm your order status.")}
-                        </p>
-                    </>
-                )}
-                {(error ||
-                    (!orderId &&
-                        "We couldn't find the order associated with this payment.")) && (
-                    <p role="alert" className="mt-4 text-sm text-destructive">
-                        {t(error ||
-                            "We couldn't find the order associated with this payment.")}
-                    </p>
-                )}
-            </div>
+                    )}
+                </CardFooter>
+            </Card>
         </section>
     );
 }

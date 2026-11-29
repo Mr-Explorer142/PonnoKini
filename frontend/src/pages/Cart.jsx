@@ -4,13 +4,23 @@ import {
     Check,
     Copy,
     MessageCircle,
-    Minus,
-    Plus,
     ShoppingBag,
     Trash2,
 } from "lucide-react";
+import EmptyState from "@/components/EmptyState";
+import PageHeader from "@/components/PageHeader";
+import PriceDisplay from "@/components/PriceDisplay";
+import QuantityStepper from "@/components/QuantityStepper";
 import { Button } from "@/components/ui/button";
+import {
+    Card,
+    CardContent,
+    CardFooter,
+    CardHeader,
+    CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import api from "@/api/axios";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useCartStore } from "@/store/useCartStore";
@@ -33,6 +43,101 @@ const manualChatLinks = {
     WhatsApp: import.meta.env.VITE_ADMIN_WHATSAPP_URL || "https://wa.me/",
     Facebook: import.meta.env.VITE_ADMIN_FACEBOOK_URL || "https://www.facebook.com/messages/",
 };
+
+function CartItem({
+    product,
+    quantity,
+    selected,
+    onToggleSelected,
+    onQuantityChange,
+    onRemove,
+}) {
+    const stock = Number(product.stock) || 0;
+    const maxQuantity = Math.min(99, Math.max(1, stock));
+
+    return (
+        <article className="min-w-0 p-4">
+            <div className="flex min-w-0 items-start gap-3">
+                <label className="flex min-h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center">
+                    <input
+                        type="checkbox"
+                        checked={selected !== false}
+                        onChange={(event) => onToggleSelected(event.target.checked)}
+                        aria-label={t("Select :product", { product: product.name })}
+                        className="size-4 accent-cta"
+                    />
+                </label>
+                {product.image_url ? (
+                    <img
+                        src={product.image_url}
+                        alt=""
+                        loading="lazy"
+                        className="size-16 shrink-0 rounded-xl object-cover sm:size-20"
+                    />
+                ) : (
+                    <div
+                        className="size-16 shrink-0 rounded-xl bg-muted sm:size-20"
+                        aria-hidden="true"
+                    />
+                )}
+                <div className="min-w-0 flex-1 space-y-1">
+                    <Link
+                        to={`/products/${product.id}`}
+                        title={product.name}
+                        className="block truncate text-sm font-semibold text-foreground hover:text-cta"
+                    >
+                        {product.name}
+                    </Link>
+                    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+                        <PriceDisplay
+                            price={product.discount_price ?? product.price}
+                            oldPrice={product.price}
+                            size="sm"
+                        />
+                        <span className="text-xs text-muted-foreground">
+                            {t("each")}
+                        </span>
+                    </div>
+                    <p
+                        className={`truncate text-xs ${stock > 0 ? "text-muted-foreground" : "font-medium text-destructive"}`}
+                    >
+                        {stock > 0
+                            ? t(":count in stock", { count: product.stock })
+                            : t("Out of stock")}
+                    </p>
+                </div>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t("Remove :product", { product: product.name })}
+                    onClick={onRemove}
+                    className="shrink-0 text-muted-foreground hover:text-destructive"
+                >
+                    <Trash2 aria-hidden="true" />
+                </Button>
+            </div>
+            <div className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-3">
+                <QuantityStepper
+                    value={quantity}
+                    onChange={onQuantityChange}
+                    min={1}
+                    max={maxQuantity}
+                    disabled={stock <= 0}
+                />
+                <div className="min-w-0 text-right">
+                    <p className="text-xs text-muted-foreground">{t("Total")}</p>
+                    <p className="text-sm font-semibold">
+                        {formatPrice(
+                            Number(product.discount_price ?? product.price) *
+                                quantity,
+                        )}
+                    </p>
+                </div>
+            </div>
+        </article>
+    );
+}
 
 export default function Cart() {
     const items = useCartStore((state) => state.items);
@@ -240,36 +345,31 @@ export default function Cart() {
 
     if (!items.length) {
         return (
-            <section className="mx-auto max-w-2xl py-16 text-center">
-                <ShoppingBag className="mx-auto size-12 text-foreground" />
-                <h1 className="mt-4 text-3xl font-bold">{t("Your cart is empty")}</h1>
-                <p className="mt-2 text-muted-foreground">
-                    {t("Add a few products before heading to checkout.")}
-                </p>
-                <Button asChild variant="cta" className="mt-6 gap-2 px-4">
-                    <Link to="/products">{t("Continue shopping")}</Link>
-                </Button>
+            <section className="mx-auto max-w-xl py-16">
+                <EmptyState
+                    icon={ShoppingBag}
+                    title={t("Your cart is empty")}
+                    description={t("Add a few products before heading to checkout.")}
+                    action={
+                        <Button asChild variant="cta">
+                            <Link to="/products">{t("Continue shopping")}</Link>
+                        </Button>
+                    }
+                />
             </section>
         );
     }
 
     return (
-        <div className="mx-auto max-w-5xl space-y-8 pb-10">
-            <header>
-                <p className="text-sm font-semibold tracking-wide text-cta uppercase">
-                    {t("Checkout")}
-                </p>
-                <h1 className="mt-1 text-3xl font-bold tracking-tight">
-                    {t("Your cart")}
-                </h1>
-            </header>
+        <div className="min-w-0 space-y-8 pb-10">
+            <PageHeader eyebrow={t("Checkout")} title={t("Your cart")} />
 
-            <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(18rem,1fr)]">
+            <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(18rem,1fr)] lg:gap-8">
                 <section
                     aria-label={t("Cart items")}
-                    className="divide-y divide-border rounded-2xl border border-border bg-card"
+                    className="min-w-0 divide-y divide-border rounded-2xl border border-border bg-card"
                 >
-                    <label className="flex items-center gap-3 p-4 text-sm font-medium">
+                    <label className="flex min-h-11 min-w-0 items-center gap-3 px-4 text-small font-medium">
                         <input
                             type="checkbox"
                             checked={selectedItems.length === items.length}
@@ -277,306 +377,212 @@ export default function Cart() {
                                 setAllItemsSelected(event.target.checked)
                             }
                             aria-label={t("Select all cart items")}
-                            className="size-4 accent-cta"
+                            className="size-4 shrink-0 accent-cta"
                         />
                         {t("Select all")}
                     </label>
                     {items.map(({ product, quantity, selected }) => (
-                        <article
+                        <CartItem
                             key={product.id}
-                            className="flex flex-wrap items-center gap-4 p-4"
-                        >
-                            <input
-                                type="checkbox"
-                                checked={selected !== false}
-                                onChange={(event) =>
-                                    setItemSelected(
-                                        product.id,
-                                        event.target.checked,
-                                    )
-                                }
-                                aria-label={t("Select :product", {
-                                    product: product.name,
-                                })}
-                                className="size-4 shrink-0 accent-cta"
-                            />
-                            {product.image_url ? (
-                                <img
-                                    src={product.image_url}
-                                    alt=""
-                                    className="size-20 rounded-xl object-cover"
-                                />
-                            ) : (
-                                <div className="size-20 rounded-xl bg-secondary" />
-                            )}
-                            <div className="min-w-0 flex-1">
-                                <Link
-                                    to={`/products/${product.id}`}
-                                    className="font-semibold hover:text-cta"
-                                >
-                                    {product.name}
-                                </Link>
-                                <p className="mt-1 text-sm text-muted-foreground">
-                                    {product.discount_price !== null &&
-                                    product.discount_price !== undefined ? (
-                                        <>
-                                            <span className="font-semibold text-foreground">
-                                                {formatPrice(product.discount_price)}
-                                            </span>{" "}
-                                            <span className="text-xs line-through">
-                                                {formatPrice(product.price)}
-                                            </span>
-                                        </>
-                                    ) : (
-                                        formatPrice(product.price)
-                                    )}{" "}
-                                    {t("each")}
-                                </p>
-                                <p className={`mt-1 text-xs ${Number(product.stock) > 0 ? "text-muted-foreground" : "font-medium text-destructive"}`}>
-                                    {Number(product.stock) > 0
-                                        ? t(":count in stock", { count: product.stock })
-                                        : t("Out of stock")}
-                                </p>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="icon"
-                                    aria-label={t("Decrease :product quantity", {
-                                        product: product.name,
-                                    })}
-                                    onClick={() =>
-                                        updateQuantity(product.id, quantity - 1)
-                                    }
-                                >
-                                    <Minus aria-hidden="true" />
-                                </Button>
-                                <Input
-                                    type="number"
-                                    min="1"
-                                    max={Math.min(99, Number(product.stock) || 99)}
-                                    value={quantity}
-                                    aria-label={t(":product quantity", {
-                                        product: product.name,
-                                    })}
-                                    className="w-16 text-center"
-                                    onChange={(event) =>
-                                        updateQuantity(
-                                            product.id,
-                                            Math.min(
-                                                99,
-                                                Number(product.stock) || 99,
-                                                Math.max(
-                                                    0,
-                                                    Number(event.target.value) || 0,
-                                                ),
-                                            ),
-                                        )
-                                    }
-                                />
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="icon"
-                                    aria-label={t("Increase :product quantity", {
-                                        product: product.name,
-                                    })}
-                                    disabled={quantity >= Math.min(99, Number(product.stock) || 0)}
-                                    onClick={() =>
-                                        updateQuantity(product.id, quantity + 1)
-                                    }
-                                >
-                                    <Plus aria-hidden="true" />
-                                </Button>
-                            </div>
-                            <div className="w-full text-right font-semibold sm:w-24">
-                                {formatPrice(
-                                    Number(product.discount_price ?? product.price) *
-                                        quantity,
-                                )}
-                            </div>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                aria-label={t("Remove :product", {
-                                    product: product.name,
-                                })}
-                                onClick={() => removeItem(product.id)}
-                            >
-                                <Trash2 aria-hidden="true" />
-                            </Button>
-                        </article>
+                            product={product}
+                            quantity={quantity}
+                            selected={selected}
+                            onToggleSelected={(next) =>
+                                setItemSelected(product.id, next)
+                            }
+                            onQuantityChange={(next) =>
+                                updateQuantity(product.id, next)
+                            }
+                            onRemove={() => removeItem(product.id)}
+                        />
                     ))}
                 </section>
 
-                <form
-                    onSubmit={proceedToPayment}
-                    className="space-y-5 rounded-2xl border border-border bg-card p-5"
-                >
-                    <div>
-                        <h2 className="text-xl font-semibold">
-                            {t("Delivery details")}
-                        </h2>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            {t("We currently deliver within Bangladesh.")}
-                        </p>
-                    </div>
+                <form onSubmit={proceedToPayment} className="min-w-0 space-y-4">
+                    <section className="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-5">
+                        <div className="min-w-0">
+                            <h2 className="text-h4 font-semibold">
+                                {t("Delivery details")}
+                            </h2>
+                            <p className="mt-1 text-small text-muted-foreground">
+                                {t("We currently deliver within Bangladesh.")}
+                            </p>
+                        </div>
 
-                    <label className="block space-y-2 text-sm font-medium">
-                        {t("Street address")}
-                        <Input
-                            name="street"
-                            value={address.street}
-                            onChange={updateAddress}
-                            placeholder={t("House, road, area (e.g. Uttara)")}
-                            autoComplete="street-address"
-                            required
-                        />
-                    </label>
-                    <div className="grid grid-cols-2 gap-3">
-                        <label className="block space-y-2 text-sm font-medium">
-                            {t("City / district")}
+                        <label className="block min-w-0 space-y-2 text-small font-medium">
+                            {t("Street address")}
                             <Input
-                                name="city"
-                                value={address.city}
+                                name="street"
+                                value={address.street}
                                 onChange={updateAddress}
-                                placeholder={t("Dhaka or Madaripur")}
-                                autoComplete="address-level2"
+                                placeholder={t("House, road, area (e.g. Uttara)")}
+                                autoComplete="street-address"
                                 required
                             />
                         </label>
-                        <label className="block space-y-2 text-sm font-medium">
-                            {t("Postal code")}
+                        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+                            <label className="block min-w-0 space-y-2 text-small font-medium">
+                                {t("City / district")}
+                                <Input
+                                    name="city"
+                                    value={address.city}
+                                    onChange={updateAddress}
+                                    placeholder={t("Dhaka or Madaripur")}
+                                    autoComplete="address-level2"
+                                    required
+                                />
+                            </label>
+                            <label className="block min-w-0 space-y-2 text-small font-medium">
+                                {t("Postal code")}
+                                <Input
+                                    name="postal_code"
+                                    value={address.postal_code}
+                                    onChange={updateAddress}
+                                    placeholder="1230"
+                                    autoComplete="postal-code"
+                                    required
+                                />
+                            </label>
+                        </div>
+                        <label className="block min-w-0 space-y-2 text-small font-medium">
+                            {t("Phone")}
                             <Input
-                                name="postal_code"
-                                value={address.postal_code}
+                                name="phone"
+                                type="tel"
+                                value={address.phone}
                                 onChange={updateAddress}
-                                placeholder="1230"
-                                autoComplete="postal-code"
+                                placeholder="01XXXXXXXXX"
+                                autoComplete="tel"
                                 required
                             />
                         </label>
-                    </div>
-                    <label className="block space-y-2 text-sm font-medium">
-                        {t("Phone")}
-                        <Input
-                            name="phone"
-                            type="tel"
-                            value={address.phone}
-                            onChange={updateAddress}
-                            placeholder="01XXXXXXXXX"
-                            autoComplete="tel"
-                            required
-                        />
-                    </label>
 
-                    <fieldset className="space-y-2 border-t border-border pt-4">
-                        <legend className="text-sm font-semibold">
-                            {t("Payment method")}
-                        </legend>
-                        <label className="flex items-center gap-3 rounded-lg border border-border p-3 text-sm">
-                            <input
-                                type="radio"
-                                name="payment_method"
-                                value="online"
-                                checked={paymentMethod === "online"}
-                                onChange={() => setPaymentMethod("online")}
-                            />
-                            <span>{t("Online payment")} (SSLCommerz)</span>
-                        </label>
-                        <label className="flex items-center gap-3 rounded-lg border border-border p-3 text-sm">
-                            <input
-                                type="radio"
-                                name="payment_method"
-                                value="cod"
-                                checked={paymentMethod === "cod"}
-                                onChange={() => setPaymentMethod("cod")}
-                            />
-                            <span>{t("Cash on delivery")}</span>
-                        </label>
-                    </fieldset>
+                        <fieldset className="min-w-0 space-y-2 border-t border-border pt-4">
+                            <legend className="text-small font-semibold">
+                                {t("Payment method")}
+                            </legend>
+                            <label className="flex min-h-11 min-w-0 items-center gap-3 rounded-lg border border-border p-3 text-small has-[:checked]:border-cta has-[:checked]:bg-accent-soft">
+                                <input
+                                    type="radio"
+                                    name="payment_method"
+                                    value="online"
+                                    checked={paymentMethod === "online"}
+                                    onChange={() => setPaymentMethod("online")}
+                                    className="size-4 shrink-0 accent-cta"
+                                />
+                                <span className="min-w-0 break-words">
+                                    {t("Online payment")} (SSLCommerz)
+                                </span>
+                            </label>
+                            <label className="flex min-h-11 min-w-0 items-center gap-3 rounded-lg border border-border p-3 text-small has-[:checked]:border-cta has-[:checked]:bg-accent-soft">
+                                <input
+                                    type="radio"
+                                    name="payment_method"
+                                    value="cod"
+                                    checked={paymentMethod === "cod"}
+                                    onChange={() => setPaymentMethod("cod")}
+                                    className="size-4 shrink-0 accent-cta"
+                                />
+                                <span className="min-w-0 break-words">
+                                    {t("Cash on delivery")}
+                                </span>
+                            </label>
+                        </fieldset>
+                    </section>
 
-                    <div className="space-y-2 border-t border-border pt-4 text-sm">
-                        <div className="flex justify-between">
-                            <span className="text-muted-foreground">
-                                {t("Subtotal")}
-                            </span>
-                            <span>{formatPrice(subtotal)}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span className="text-muted-foreground">
-                                {t("Delivery")}{" "}
-                                {address.city.trim().toLowerCase() === "dhaka"
-                                    ? t("inside Dhaka")
-                                    : t("outside Dhaka")}
-                            </span>
-                            <span>{formatPrice(deliveryCharge)}</span>
-                        </div>
-                        {discountAmount > 0 && (
-                            <div className="flex justify-between text-success">
-                                <span>{t("Discount")}</span>
-                                <span>-{formatPrice(discountAmount)}</span>
+                    <Card className="min-w-0">
+                        <CardHeader className="pb-0">
+                            <CardTitle className="text-h4">
+                                {t("Order summary")}
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-2 text-small">
+                            <div className="flex min-w-0 justify-between gap-3">
+                                <span className="min-w-0 text-muted-foreground">
+                                    {t("Subtotal")}
+                                </span>
+                                <span className="shrink-0">{formatPrice(subtotal)}</span>
                             </div>
-                        )}
-                        <div className="flex justify-between border-t border-border pt-3 text-base font-bold">
-                            <span>{t("Total")}</span>
-                            <span>{formatPrice(total)}</span>
-                        </div>
-                    </div>
+                            <div className="flex min-w-0 justify-between gap-3">
+                                <span className="min-w-0 text-muted-foreground">
+                                    {t("Delivery")}{" "}
+                                    {address.city.trim().toLowerCase() === "dhaka"
+                                        ? t("inside Dhaka")
+                                        : t("outside Dhaka")}
+                                </span>
+                                <span className="shrink-0">
+                                    {formatPrice(deliveryCharge)}
+                                </span>
+                            </div>
+                            {discountAmount > 0 && (
+                                <div className="flex min-w-0 justify-between gap-3 text-success">
+                                    <span className="min-w-0">{t("Discount")}</span>
+                                    <span className="shrink-0">
+                                        -{formatPrice(discountAmount)}
+                                    </span>
+                                </div>
+                            )}
+                            <div className="flex min-w-0 justify-between gap-3 border-t border-border pt-3 text-base font-bold">
+                                <span className="min-w-0">{t("Total")}</span>
+                                <span className="shrink-0">{formatPrice(total)}</span>
+                            </div>
+                        </CardContent>
+                        <CardFooter className="flex-col items-stretch gap-3">
+                            {!isAuthenticated ? (
+                                <Button asChild variant="cta" className="w-full">
+                                    <Link to="/login">
+                                        {t("Log in to continue to payment")}
+                                    </Link>
+                                </Button>
+                            ) : !user?.email_verified_at ? (
+                                <Button asChild variant="cta" className="w-full">
+                                    <Link to="/verify-email">
+                                        {t("Verify email to continue")}
+                                    </Link>
+                                </Button>
+                            ) : (
+                                <Button
+                                    type="submit"
+                                    variant="cta"
+                                    className="w-full"
+                                    loading={submitting}
+                                    disabled={stockChecking || selectedStockCheckError || selectedItems.length === 0 || !hasAvailableStock}
+                                >
+                                    {submitting
+                                        ? paymentMethod === "cod"
+                                            ? t("Placing order...")
+                                            : t("Connecting to payment...")
+                                        : paymentMethod === "cod"
+                                            ? t("Place COD order")
+                                            : t("Proceed to payment")}
+                                </Button>
+                            )}
 
-                    {!isAuthenticated ? (
-                        <Button asChild variant="cta" className="w-full">
-                            <Link to="/login">{t("Log in to continue to payment")}</Link>
-                        </Button>
-                    ) : !user?.email_verified_at ? (
-                        <Button asChild variant="cta" className="w-full">
-                            <Link to="/verify-email">
-                                {t("Verify email to continue")}
-                            </Link>
-                        </Button>
-                    ) : (
-                        <Button
-                            type="submit"
-                            variant="cta"
-                            className="w-full"
-                            disabled={submitting || stockChecking || selectedStockCheckError || selectedItems.length === 0 || !hasAvailableStock}
-                        >
-                            {submitting
-                                ? paymentMethod === "cod"
-                                    ? t("Placing order...")
-                                    : t("Connecting to payment...")
-                                : paymentMethod === "cod"
-                                    ? t("Place COD order")
-                                    : t("Proceed to payment")}
-                        </Button>
-                    )}
+                            {(error || selectedStockCheckError) && (
+                                <p role="alert" className="text-small text-destructive">
+                                    {t(error || "Current stock could not be checked. Please retry before ordering.")}
+                                </p>
+                            )}
+                            {stockChecking && (
+                                <p role="status" className="text-small text-muted-foreground">
+                                    {t("Checking current stock...")}
+                                </p>
+                            )}
+                            {!hasAvailableStock && !stockChecking && (
+                                <p role="alert" className="text-small text-destructive">
+                                    {t(selectedItems.length === 0
+                                        ? "Select at least one product to continue."
+                                        : "Reduce quantities or remove unavailable products before ordering.")}
+                                </p>
+                            )}
+                        </CardFooter>
+                    </Card>
 
-                    {(error || selectedStockCheckError) && (
-                        <p
-                            role="alert"
-                            className="text-sm text-destructive"
-                        >
-                            {t(error || "Current stock could not be checked. Please retry before ordering.")}
-                        </p>
-                    )}
-                    {stockChecking && (
-                        <p role="status" className="text-sm text-muted-foreground">
-                            {t("Checking current stock...")}
-                        </p>
-                    )}
-                    {!hasAvailableStock && !stockChecking && (
-                        <p role="alert" className="text-sm text-destructive">
-                            {t(selectedItems.length === 0
-                                ? "Select at least one product to continue."
-                                : "Reduce quantities or remove unavailable products before ordering.")}
-                        </p>
-                    )}
-
-                    <div className="space-y-3 border-t border-border pt-4">
-                        <div>
-                            <h3 className="font-semibold">{t("Order manually via chat")}</h3>
+                    <section className="min-w-0 space-y-3 rounded-2xl border border-border bg-card p-5">
+                        <div className="min-w-0">
+                            <h3 className="font-semibold">
+                                {t("Order manually via chat")}
+                            </h3>
                             <p className="mt-1 text-xs text-muted-foreground">
                                 {t("We will copy your cart details so you can paste them into the selected chat. This does not reserve stock or place an order.")}
                             </p>
@@ -594,12 +600,13 @@ export default function Cart() {
                             )}
                             {t("Copy order details")}
                         </Button>
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
                             {Object.keys(manualChatLinks).map((platform) => (
                                 <Button
                                     key={platform}
                                     type="button"
                                     variant="outline"
+                                    className="w-full"
                                     onClick={() => openManualChat(platform)}
                                 >
                                     <MessageCircle aria-hidden="true" />
@@ -608,22 +615,22 @@ export default function Cart() {
                             ))}
                         </div>
                         {manualNotice && (
-                            <p role="status" className="text-sm text-muted-foreground">
+                            <p role="status" className="text-small text-muted-foreground">
                                 {manualNotice}
                             </p>
                         )}
-                        <details className="text-sm">
+                        <details className="min-w-0 text-small">
                             <summary className="cursor-pointer font-medium">
                                 {t("View order details to copy")}
                             </summary>
-                            <textarea
+                            <Textarea
                                 readOnly
                                 value={manualOrderMessage}
                                 aria-label={t("Manual order details")}
-                                className="mt-2 min-h-32 w-full rounded-lg border border-input bg-background p-3 text-xs"
+                                className="mt-2 min-h-32 text-xs"
                             />
                         </details>
-                    </div>
+                    </section>
                 </form>
             </div>
         </div>

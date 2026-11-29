@@ -7,15 +7,36 @@ import {
     Search,
     Trash2,
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import {
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
 import api from "@/api/axios";
 import {
+    AdminTable,
     EmptyState,
+    Field,
+    FilterBar,
     Loading,
     Notice,
     PageHeading,
     Pagination,
+    Panel,
 } from "./AdminShared";
 import { formatPrice } from "./AdminFormat";
 
@@ -27,6 +48,44 @@ const blankProduct = {
     stock: "3",
     category_id: "",
 };
+
+const noSelectionValue = "__none__";
+const cellClassName = "px-3 py-3 sm:px-4";
+
+function StockBadge({ stock }) {
+    const quantity = Number(stock ?? 0);
+
+    if (quantity <= 0) {
+        return (
+            <Badge
+                variant="outline"
+                className="border-destructive/30 bg-destructive/10 text-destructive"
+            >
+                Out of stock
+            </Badge>
+        );
+    }
+
+    if (quantity <= 5) {
+        return (
+            <Badge
+                variant="outline"
+                className="border-warning/30 bg-warning/10 text-warning-foreground dark:text-warning"
+            >
+                Low stock
+            </Badge>
+        );
+    }
+
+    return (
+        <Badge
+            variant="outline"
+            className="border-success/30 bg-success/10 text-success"
+        >
+            In stock
+        </Badge>
+    );
+}
 
 function messageFrom(error, fallback) {
     const validationMessage = Object.values(error.response?.data?.errors ?? {})
@@ -230,7 +289,7 @@ export default function AdminProducts() {
     };
 
     return (
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
             <PageHeading
                 title="Products"
                 description="Manage product details, pricing, images, and inventory."
@@ -244,55 +303,71 @@ export default function AdminProducts() {
             <Notice variant="success">{notice}</Notice>
 
             {formOpen && (
-                <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
-                    <div className="mb-5 flex items-center justify-between gap-4">
-                        <h3 className="text-lg font-semibold">
-                            {editing ? "Edit product" : "Create product"}
-                        </h3>
-                        <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>
+                <Panel
+                    title={editing ? "Edit product" : "Create product"}
+                    description="Manage the details customers see for this product."
+                    action={
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setFormOpen(false)}
+                        >
                             Close
                         </Button>
-                    </div>
-                    <form onSubmit={saveProduct} className="grid gap-4 md:grid-cols-2">
-                        <label className="flex flex-col gap-2 text-sm font-medium">
-                            Product name
+                    }
+                >
+                    <form onSubmit={saveProduct} className="grid gap-x-5 gap-y-4 md:grid-cols-2">
+                        <Field label="Product name" htmlFor="admin-product-name" required>
                             <Input
+                                id="admin-product-name"
                                 required
                                 maxLength={255}
                                 value={draft.name}
                                 onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-                                className="h-10 px-3"
                             />
-                        </label>
-                        <label className="flex flex-col gap-2 text-sm font-medium">
-                            Category
-                            <select
+                        </Field>
+                        <Field label="Category" htmlFor="admin-product-category" required>
+                            <Select
                                 required
-                                value={draft.category_id}
-                                onChange={(event) => setDraft({ ...draft, category_id: event.target.value })}
-                                className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+                                value={draft.category_id || noSelectionValue}
+                                onValueChange={(value) =>
+                                    setDraft({
+                                        ...draft,
+                                        category_id: value === noSelectionValue ? "" : value,
+                                    })
+                                }
                             >
-                                <option value="">Select category</option>
-                                {categories.map((category) => (
-                                    <option key={category.id} value={category.id}>{category.name}</option>
-                                ))}
-                            </select>
-                        </label>
-                        <label className="flex flex-col gap-2 text-sm font-medium">
-                            Price (৳)
+                                <SelectTrigger id="admin-product-category" className="w-full">
+                                    <SelectValue placeholder="Select category" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value={noSelectionValue}>Select category</SelectItem>
+                                    {categories.map((category) => (
+                                        <SelectItem key={category.id} value={String(category.id)}>
+                                            {category.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </Field>
+                        <Field label="Price (৳)" htmlFor="admin-product-price" required>
                             <Input
+                                id="admin-product-price"
                                 required
                                 type="number"
                                 min="0"
                                 step="1"
                                 value={draft.price}
                                 onChange={(event) => setDraft({ ...draft, price: event.target.value })}
-                                className="h-10 px-3"
                             />
-                        </label>
-                        <label className="flex flex-col gap-2 text-sm font-medium">
-                            Discount price (৳, optional)
+                        </Field>
+                        <Field
+                            label="Discount price (৳, optional)"
+                            htmlFor="admin-product-discount-price"
+                            hint="Leave blank for no discount. Must not exceed the regular price."
+                        >
                             <Input
+                                id="admin-product-discount-price"
                                 type="number"
                                 min="0"
                                 step="1"
@@ -304,90 +379,64 @@ export default function AdminProducts() {
                                         discount_price: event.target.value,
                                     })
                                 }
-                                className="h-10 px-3"
                             />
-                            <span className="text-xs font-normal text-muted-foreground">
-                                Leave blank for no discount. Must not exceed the regular price.
-                            </span>
-                        </label>
-                        <label className="flex flex-col gap-2 text-sm font-medium">
-                            Stock quantity
+                        </Field>
+                        <Field label="Stock quantity" htmlFor="admin-product-stock" required>
                             <Input
+                                id="admin-product-stock"
                                 required
                                 type="number"
                                 min="0"
                                 step="1"
                                 value={draft.stock}
                                 onChange={(event) => setDraft({ ...draft, stock: event.target.value })}
-                                className="h-10 px-3"
                             />
-                        </label>
-                        <div className="space-y-1.5 md:col-span-2">
+                        </Field>
+                        <div className="min-w-0 space-y-2 md:col-span-2">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <label htmlFor="admin-product-description" className="text-sm font-medium">
-                                    Description
-                                </label>
+                                <Label
+                                    htmlFor="admin-product-description"
+                                    className="text-small text-muted-foreground"
+                                >
+                                    Description <span className="text-cta">*</span>
+                                </Label>
                                 <Button
                                     type="button"
                                     variant="outline"
                                     size="sm"
-                                    disabled={generatingDescription}
+                                    loading={generatingDescription}
                                     onClick={generateDescription}
                                 >
-                                    <Bot />
+                                    {!generatingDescription && <Bot />}
                                     {generatingDescription
                                         ? "Generating description..."
                                         : "Generate description with Gemini"}
                                 </Button>
                             </div>
-                            <textarea
+                            <Textarea
                                 id="admin-product-description"
                                 required
                                 rows={5}
                                 value={draft.description}
                                 onChange={(event) => setDraft({ ...draft, description: event.target.value })}
-                                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                             />
                         </div>
                         <section
                             aria-label="Product image"
-                            className="space-y-3 rounded-xl border border-border bg-muted/20 p-4 md:col-span-2"
+                            className="min-w-0 space-y-3 rounded-2xl border border-border bg-muted/20 p-4 md:col-span-2"
                         >
-                            <div>
-                                <h4 className="text-sm font-semibold">Product image</h4>
-                                <p className="mt-1 text-xs text-muted-foreground">
-                                    Upload an image for this product.
-                                </p>
-                            </div>
-                            {imagePreview ? (
-                                <img
-                                    src={imagePreview}
-                                    alt={`${draft.name || "Product"} preview`}
-                                    className="size-36 rounded-lg border border-border bg-background object-cover"
-                                />
-                            ) : (
-                                <div className="grid size-36 place-items-center rounded-lg border border-dashed border-border bg-background text-center text-xs text-muted-foreground">
-                                    <span>
-                                        <ImagePlus className="mx-auto mb-2 size-6" />
-                                        No image selected
-                                    </span>
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                    <h4 className="text-small font-semibold">Product image</h4>
+                                    <p className="mt-1 text-caption text-muted-foreground">
+                                        Upload an image for this product.
+                                    </p>
                                 </div>
-                            )}
-                            <div className="flex flex-wrap gap-2">
-                                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm hover:bg-muted">
-                                    <ImagePlus className="size-4" />
-                                    {image ? "Choose another image" : "Upload image"}
-                                    <input
-                                        type="file"
-                                        accept="image/jpeg,image/png,image/webp"
-                                        className="sr-only"
-                                        onChange={selectImage}
-                                    />
-                                </label>
                                 {(imagePreview || removeImage) && (
                                     <Button
                                         type="button"
                                         variant="destructive"
+                                        size="sm"
                                         onClick={removeImage ? undoImageRemoval : clearImage}
                                     >
                                         <Trash2 />
@@ -395,19 +444,54 @@ export default function AdminProducts() {
                                     </Button>
                                 )}
                             </div>
-                            {image && (
-                                <p className="text-xs text-muted-foreground">
-                                    {image.name} · {(image.size / 1024).toFixed(0)} KB
-                                </p>
-                            )}
-                            {removeImage && (
-                                <p className="text-xs text-warning-foreground dark:text-warning">
-                                    The image will be removed when you save this product.
-                                </p>
-                            )}
+                            <div className="flex min-w-0 flex-wrap items-start gap-4">
+                                {imagePreview ? (
+                                    <img
+                                        src={imagePreview}
+                                        alt={`${draft.name || "Product"} preview`}
+                                        className="aspect-square w-32 max-w-full shrink-0 rounded-xl border border-border bg-background object-cover sm:w-36"
+                                    />
+                                ) : (
+                                    <div className="grid aspect-square w-32 max-w-full shrink-0 place-items-center rounded-xl border border-dashed border-border bg-background p-4 text-center text-caption text-muted-foreground sm:w-36">
+                                        <span>
+                                            <ImagePlus aria-hidden="true" className="mx-auto mb-2 size-6" />
+                                            No image selected
+                                        </span>
+                                    </div>
+                                )}
+                                <div className="min-w-0 flex-1 space-y-2">
+                                    <Field
+                                        label={image ? "Choose another image" : "Upload image"}
+                                        htmlFor="admin-product-image"
+                                    >
+                                        <Input
+                                            id="admin-product-image"
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            onChange={selectImage}
+                                            className="h-auto min-h-10 cursor-pointer py-2 file:mr-3 file:h-8 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:text-sm file:font-medium file:text-foreground"
+                                        />
+                                    </Field>
+                                    {image && (
+                                        <p className="break-all text-caption text-muted-foreground">
+                                            {image.name} · {(image.size / 1024).toFixed(0)} KB
+                                        </p>
+                                    )}
+                                    {removeImage && (
+                                        <p className="text-caption text-warning-foreground dark:text-warning">
+                                            The image will be removed when you save this product.
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
                         </section>
-                        <div className="flex gap-2 md:col-span-2">
-                            <Button type="submit" variant="cta" disabled={saving || categories.length === 0}>
+                        <div className="flex flex-wrap gap-2 pt-1 md:col-span-2">
+                            <Button
+                                type="submit"
+                                variant="cta"
+                                loading={saving}
+                                disabled={categories.length === 0}
+                            >
                                 {saving ? "Saving..." : editing ? "Save changes" : "Create product"}
                             </Button>
                             <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>
@@ -415,118 +499,148 @@ export default function AdminProducts() {
                             </Button>
                         </div>
                     </form>
-                </section>
+                </Panel>
             )}
 
-            <form onSubmit={applyFilters} className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-[minmax(12rem,1fr)_minmax(10rem,0.7fr)_minmax(10rem,0.7fr)_auto] lg:items-end">
-                <label className="flex flex-col gap-2 text-sm font-medium">
-                    Search
-                    <span className="relative block">
-                        <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                        <Input
-                            value={filters.search}
-                            onChange={(event) => setFilters({ ...filters, search: event.target.value })}
-                            placeholder="Product name or description"
-                            className="pl-9"
-                        />
-                    </span>
-                </label>
-                <label className="flex flex-col gap-2 text-sm font-medium">
-                    Category
-                    <select
-                        value={filters.category_id}
-                        onChange={(event) => setFilters({ ...filters, category_id: event.target.value })}
-                        className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
-                    >
-                        <option value="">All categories</option>
-                        {categories.map((category) => (
-                            <option key={category.id} value={category.id}>{category.name}</option>
-                        ))}
-                    </select>
-                </label>
-                <label className="flex flex-col gap-2 text-sm font-medium">
-                    Inventory
-                    <select
-                        value={filters.stock}
-                        onChange={(event) => setFilters({ ...filters, stock: event.target.value })}
-                        className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
-                    >
-                        <option value="">All stock levels</option>
-                        <option value="low">Low stock (5 or fewer)</option>
-                        <option value="in_stock">In stock</option>
-                        <option value="out_of_stock">Out of stock</option>
-                    </select>
-                </label>
-                <Button type="submit">Apply filters</Button>
+            <form onSubmit={applyFilters} className="min-w-0">
+                <FilterBar>
+                    <Field label="Search" htmlFor="admin-product-search">
+                        <span className="relative block">
+                            <Search
+                                aria-hidden="true"
+                                className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                            />
+                            <Input
+                                id="admin-product-search"
+                                value={filters.search}
+                                onChange={(event) => setFilters({ ...filters, search: event.target.value })}
+                                placeholder="Product name or description"
+                                className="pl-9"
+                            />
+                        </span>
+                    </Field>
+                    <Field label="Category" htmlFor="admin-product-filter-category">
+                        <Select
+                            value={filters.category_id || noSelectionValue}
+                            onValueChange={(value) =>
+                                setFilters({
+                                    ...filters,
+                                    category_id: value === noSelectionValue ? "" : value,
+                                })
+                            }
+                        >
+                            <SelectTrigger id="admin-product-filter-category" className="w-full">
+                                <SelectValue placeholder="All categories" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value={noSelectionValue}>All categories</SelectItem>
+                                {categories.map((category) => (
+                                    <SelectItem key={category.id} value={String(category.id)}>
+                                        {category.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </Field>
+                    <Field label="Inventory" htmlFor="admin-product-filter-stock">
+                        <Select
+                            value={filters.stock || noSelectionValue}
+                            onValueChange={(value) =>
+                                setFilters({
+                                    ...filters,
+                                    stock: value === noSelectionValue ? "" : value,
+                                })
+                            }
+                        >
+                            <SelectTrigger id="admin-product-filter-stock" className="w-full">
+                                <SelectValue placeholder="All stock levels" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value={noSelectionValue}>All stock levels</SelectItem>
+                                <SelectItem value="low">Low stock (5 or fewer)</SelectItem>
+                                <SelectItem value="in_stock">In stock</SelectItem>
+                                <SelectItem value="out_of_stock">Out of stock</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </Field>
+                    <Button type="submit">Apply filters</Button>
+                </FilterBar>
             </form>
 
             {loading ? (
                 <Loading label="Loading products..." />
             ) : products.length ? (
-                <div className="overflow-hidden rounded-xl border border-border bg-card">
-                    <div className="overflow-x-auto">
-                        <table className="w-full min-w-[740px] text-left text-sm">
-                            <thead className="bg-muted/70 text-xs uppercase text-muted-foreground">
-                                <tr>
-                                    <th className="px-4 py-3 font-semibold">Product</th>
-                                    <th className="px-4 py-3 font-semibold">Category</th>
-                                    <th className="px-4 py-3 font-semibold">Price</th>
-                                    <th className="px-4 py-3 font-semibold">Stock</th>
-                                    <th className="px-4 py-3 text-right font-semibold">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-border">
-                                {products.map((product) => (
-                                    <tr key={product.id}>
-                                        <td className="px-4 py-3">
-                                            <div className="flex items-center gap-3">
-                                                {product.image_url ? (
-                                                    <img src={product.image_url} alt="" className="size-11 rounded-lg object-cover" />
-                                                ) : (
-                                                    <div className="grid size-11 place-items-center rounded-lg bg-muted">
-                                                        <ImagePlus className="size-4 text-muted-foreground" />
-                                                    </div>
-                                                )}
-                                                <span className="font-medium">{product.name}</span>
+                <AdminTable minWidthClass="min-w-[760px]">
+                    <TableHeader className="bg-muted/70 text-xs uppercase text-muted-foreground">
+                        <TableRow className="hover:bg-transparent">
+                            <TableHead className={`${cellClassName} font-semibold`}>Product</TableHead>
+                            <TableHead className={`${cellClassName} font-semibold`}>Category</TableHead>
+                            <TableHead className={`${cellClassName} font-semibold`}>Price</TableHead>
+                            <TableHead className={`${cellClassName} font-semibold`}>Stock</TableHead>
+                            <TableHead className={`${cellClassName} text-right font-semibold`}>Actions</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {products.map((product) => (
+                            <TableRow key={product.id}>
+                                <TableCell className={`${cellClassName} min-w-0`}>
+                                    <div className="flex min-w-0 items-center gap-3">
+                                        {product.image_url ? (
+                                            <img
+                                                src={product.image_url}
+                                                alt=""
+                                                className="aspect-square size-10 shrink-0 rounded-lg object-cover"
+                                            />
+                                        ) : (
+                                            <div className="grid aspect-square size-10 shrink-0 place-items-center rounded-lg bg-muted">
+                                                <ImagePlus aria-hidden="true" className="size-4 text-muted-foreground" />
                                             </div>
-                                        </td>
-                                        <td className="px-4 py-3 text-muted-foreground">{product.category?.name}</td>
-                                        <td className="px-4 py-3 font-medium">
-                                            {product.discount_price !== null &&
-                                            product.discount_price !== undefined ? (
-                                                <span className="flex flex-col">
-                                                    <span className="text-foreground">
-                                                        {formatPrice(product.discount_price)}
-                                                    </span>
-                                                    <span className="text-xs text-muted-foreground line-through">
-                                                        {formatPrice(product.price)}
-                                                    </span>
-                                                </span>
-                                            ) : (
-                                                formatPrice(product.price)
-                                            )}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <span className={product.stock <= 5 ? "font-semibold text-warning-foreground dark:text-warning" : ""}>
-                                                {product.stock}
+                                        )}
+                                        <span className="block min-w-0 truncate font-medium" title={product.name}>
+                                            {product.name}
+                                        </span>
+                                    </div>
+                                </TableCell>
+                                <TableCell className={cellClassName}>
+                                    <span className="block max-w-[11rem] truncate text-muted-foreground" title={product.category?.name}>
+                                        {product.category?.name}
+                                    </span>
+                                </TableCell>
+                                <TableCell className={`${cellClassName} font-medium tabular-nums`}>
+                                    {product.discount_price !== null &&
+                                    product.discount_price !== undefined ? (
+                                        <span className="flex flex-col">
+                                            <span className="text-foreground">
+                                                {formatPrice(product.discount_price)}
                                             </span>
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <div className="flex justify-end gap-2">
-                                                <Button type="button" variant="outline" size="sm" onClick={() => startEdit(product)}>
-                                                    <Pencil /> Edit
-                                                </Button>
-                                                <Button type="button" variant="destructive" size="sm" onClick={() => deleteProduct(product)}>
-                                                    <Trash2 /> Delete
-                                                </Button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+                                            <span className="text-xs text-muted-foreground line-through">
+                                                {formatPrice(product.price)}
+                                            </span>
+                                        </span>
+                                    ) : (
+                                        formatPrice(product.price)
+                                    )}
+                                </TableCell>
+                                <TableCell className={cellClassName}>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span className="font-medium tabular-nums">{product.stock}</span>
+                                        <StockBadge stock={product.stock} />
+                                    </div>
+                                </TableCell>
+                                <TableCell className={`${cellClassName} text-right`}>
+                                    <div className="flex justify-end gap-2">
+                                        <Button type="button" variant="outline" size="sm" onClick={() => startEdit(product)}>
+                                            <Pencil /> Edit
+                                        </Button>
+                                        <Button type="button" variant="destructive" size="sm" onClick={() => deleteProduct(product)}>
+                                            <Trash2 /> Delete
+                                        </Button>
+                                    </div>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </AdminTable>
             ) : (
                 <EmptyState>No products match these filters.</EmptyState>
             )}

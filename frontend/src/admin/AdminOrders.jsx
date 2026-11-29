@@ -1,13 +1,42 @@
 import { useCallback, useEffect, useState } from "react";
 import { Download, ExternalLink, Pencil, Plus, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import {
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
 import api from "@/api/axios";
 import {
+    AdminTable,
     EmptyState,
+    Field,
+    FilterBar,
     Loading,
     Notice,
     PageHeading,
     Pagination,
+    Panel,
 } from "./AdminShared";
 import { formatDate, formatPrice } from "./AdminFormat";
 import StatusBadge from "./StatusBadge";
@@ -259,9 +288,9 @@ export default function AdminOrders() {
         }
     };
 
-    const applyFilters = (setter) => (event) => {
+    const applyFilters = (setter) => (value) => {
         setLoading(true);
-        setter(event.target.value);
+        setter(String(value ?? ""));
         setPage(1);
     };
 
@@ -276,366 +305,539 @@ export default function AdminOrders() {
                 title="Orders"
                 description="Review order details, payment information, and fulfillment status."
                 action={
-                    <Button type="button" onClick={startCreate} disabled={optionsLoading}>
+                    <Button
+                        type="button"
+                        onClick={startCreate}
+                        disabled={optionsLoading}
+                        loading={optionsLoading}
+                    >
                         <Plus /> {optionsLoading ? "Loading..." : "Create order"}
                     </Button>
                 }
             />
-            <Notice>{error}</Notice>
+            {!formOpen && <Notice>{error}</Notice>}
             <Notice variant="success">{notice}</Notice>
-            <div className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 sm:max-w-2xl">
-                <label className="flex flex-col gap-2 text-sm font-medium">
-                    Order status
-                    <select
-                        value={status}
-                        onChange={applyFilters(setStatus)}
-                        className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+
+            <FilterBar>
+                <Field label="Order status" htmlFor="orders-status-filter">
+                    <Select
+                        value={status || "all"}
+                        onValueChange={(value) =>
+                            applyFilters(setStatus)(value === "all" ? "" : value)
+                        }
                     >
-                        <option value="">All statuses</option>
-                        {orderStatuses.map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
-                    </select>
-                </label>
-                <label className="flex flex-col gap-2 text-sm font-medium">
-                    Payment status
-                    <select
-                        value={paymentStatus}
-                        onChange={applyFilters(setPaymentStatus)}
-                        className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+                        <SelectTrigger id="orders-status-filter" className="w-full">
+                            <SelectValue placeholder="All statuses" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">All statuses</SelectItem>
+                            {orderStatuses.map((value) => (
+                                <SelectItem key={value} value={value}>
+                                    {titleCase(value)}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </Field>
+                <Field label="Payment status" htmlFor="orders-payment-filter">
+                    <Select
+                        value={paymentStatus || "all"}
+                        onValueChange={(value) =>
+                            applyFilters(setPaymentStatus)(value === "all" ? "" : value)
+                        }
                     >
-                        <option value="">All payment statuses</option>
-                        {paymentStatuses.map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
-                    </select>
-                </label>
-            </div>
+                        <SelectTrigger id="orders-payment-filter" className="w-full">
+                            <SelectValue placeholder="All payment statuses" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">All payment statuses</SelectItem>
+                            {paymentStatuses.map((value) => (
+                                <SelectItem key={value} value={value}>
+                                    {titleCase(value)}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </Field>
+            </FilterBar>
 
             {loading ? (
                 <Loading label="Loading orders..." />
             ) : orders.length ? (
-                <div className="overflow-hidden rounded-xl border border-border bg-card">
-                    <div className="overflow-x-auto">
-                        <table className="w-full min-w-[760px] text-left text-sm">
-                            <thead className="bg-muted/70 text-xs uppercase text-muted-foreground">
-                                <tr>
-                                    <th className="px-4 py-3 font-semibold">Order</th>
-                                    <th className="px-4 py-3 font-semibold">Customer</th>
-                                    <th className="px-4 py-3 font-semibold">Date</th>
-                                    <th className="px-4 py-3 font-semibold">Status</th>
-                                    <th className="px-4 py-3 font-semibold">Payment</th>
-                                    <th className="px-4 py-3 font-semibold">Total</th>
-                                    <th className="px-4 py-3 text-right font-semibold">Details</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-border">
-                                {orders.map((order) => (
-                                    <tr key={order.id}>
-                                        <td className="px-4 py-3 font-medium">{order.order_number}</td>
-                                        <td className="px-4 py-3">
-                                            <p className="font-medium">{order.user.name}</p>
-                                            <p className="text-xs text-muted-foreground">{order.user.email}</p>
-                                        </td>
-                                        <td className="px-4 py-3 text-muted-foreground">{formatDate(order.created_at)}</td>
-                                        <td className="px-4 py-3"><StatusBadge status={order.status} /></td>
-                                        <td className="px-4 py-3"><StatusBadge status={order.payment_status} type="payment" /></td>
-                                        <td className="px-4 py-3 font-medium">{formatPrice(order.total_amount)}</td>
-                                        <td className="px-4 py-3 text-right">
-                                            <Button type="button" variant="outline" size="sm" onClick={() => openOrder(order)}>
-                                                <ExternalLink /> View
-                                            </Button>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+                <AdminTable minWidthClass="min-w-[760px]">
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead className="px-4 py-3">Order</TableHead>
+                            <TableHead className="px-4 py-3">Customer</TableHead>
+                            <TableHead className="px-4 py-3">Date</TableHead>
+                            <TableHead className="px-4 py-3">Status</TableHead>
+                            <TableHead className="px-4 py-3">Payment</TableHead>
+                            <TableHead className="px-4 py-3">Total</TableHead>
+                            <TableHead className="px-4 py-3 text-right">Details</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {orders.map((order) => (
+                            <TableRow key={order.id}>
+                                <TableCell className="max-w-40 px-4 py-3 font-medium">
+                                    <span className="block truncate" title={order.order_number}>
+                                        {order.order_number}
+                                    </span>
+                                </TableCell>
+                                <TableCell className="max-w-60 px-4 py-3">
+                                    <p className="truncate font-medium">{order.user.name}</p>
+                                    <p className="truncate text-xs text-muted-foreground">
+                                        {order.user.email}
+                                    </p>
+                                </TableCell>
+                                <TableCell className="px-4 py-3 text-muted-foreground">
+                                    {formatDate(order.created_at)}
+                                </TableCell>
+                                <TableCell className="px-4 py-3">
+                                    <StatusBadge status={order.status} />
+                                </TableCell>
+                                <TableCell className="px-4 py-3">
+                                    <StatusBadge status={order.payment_status} type="payment" />
+                                </TableCell>
+                                <TableCell className="px-4 py-3 font-medium">
+                                    {formatPrice(order.total_amount)}
+                                </TableCell>
+                                <TableCell className="px-4 py-3 text-right">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => openOrder(order)}
+                                    >
+                                        <ExternalLink /> View
+                                    </Button>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </AdminTable>
             ) : (
                 <EmptyState>No orders match these filters.</EmptyState>
             )}
             <Pagination meta={meta} page={page} setPage={changePage} />
 
-            {formOpen && (
-                <form
-                    onSubmit={saveOrder}
-                    className="space-y-5 rounded-xl border border-border bg-card p-5 sm:p-6"
-                >
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                            <h3 className="text-lg font-semibold">
-                                {editingOrderId ? "Edit order" : "Create order"}
-                            </h3>
-                            <p className="mt-1 text-sm text-muted-foreground">
-                                Item prices and totals are calculated from the current catalog. Payment status and gateway records are not changed here.
-                            </p>
-                        </div>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label="Close order form"
-                            onClick={() => setFormOpen(false)}
-                        >
-                            <X />
-                        </Button>
-                    </div>
-
-                    {!orderOptions.customers.length && (
-                        <Notice>No customer accounts are available for order assignment.</Notice>
-                    )}
-
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <label className="flex flex-col gap-2 text-sm font-medium">
-                            Customer
-                            <select
-                                required
-                                value={draft.user_id}
-                                onChange={(event) => setDraft((current) => ({
-                                    ...current,
-                                    user_id: event.target.value,
-                                }))}
-                                className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
-                            >
-                                <option value="" disabled>Select a customer</option>
-                                {orderOptions.customers.map((customer) => (
-                                    <option key={customer.id} value={customer.id}>
-                                        {customer.name} · {customer.email}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-                        <label className="flex flex-col gap-2 text-sm font-medium">
-                            Order status
-                            <StatusBadge status={selected.status} />
-                            <select
-                                required
-                                value={draft.status}
-                                onChange={(event) => setDraft((current) => ({
-                                    ...current,
-                                    status: event.target.value,
-                                }))}
-                                className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
-                            >
-                                {orderStatuses.map((value) => (
-                                    <option key={value} value={value}>{titleCase(value)}</option>
-                                ))}
-                            </select>
-                        </label>
-                    </div>
-
-                    {!editingOrderId && (
-                        <label className="flex flex-col gap-2 text-sm font-medium sm:max-w-sm">
-                            Payment method
-                            <select
-                                value={draft.payment_method}
-                                onChange={(event) => setDraft((current) => ({
-                                    ...current,
-                                    payment_method: event.target.value,
-                                }))}
-                                className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
-                            >
-                                <option value="online">Online payment</option>
-                                <option value="cod">Cash on delivery</option>
-                            </select>
-                        </label>
-                    )}
-
-                    <fieldset className="space-y-3">
-                        <legend className="text-sm font-semibold">Shipping address</legend>
-                        <div className="grid gap-3 sm:grid-cols-2">
-                            {[
-                                ["street", "Street address"],
-                                ["city", "City"],
-                                ["postal_code", "Postal code"],
-                                ["phone", "Phone"],
-                            ].map(([field, label]) => (
-                                <label key={field} className="flex flex-col gap-2 text-sm font-medium">
-                                    {label}
-                                    <input
-                                        required
-                                        value={draft.shipping_address[field]}
-                                        onChange={(event) => updateAddress(field, event.target.value)}
-                                        className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+            <Dialog open={formOpen} onOpenChange={setFormOpen}>
+                {formOpen && (
+                    <DialogContent
+                        showCloseButton={false}
+                        className="max-h-[calc(100vh-2rem)] w-full max-w-[calc(100%-1.5rem)] overflow-y-auto p-4 motion-reduce:animate-none sm:max-w-3xl"
+                    >
+                        <form onSubmit={saveOrder} className="grid min-w-0 gap-4">
+                            <DialogHeader className="pr-10">
+                                <DialogTitle>
+                                    {editingOrderId ? "Edit order" : "Create order"}
+                                </DialogTitle>
+                                <DialogDescription>
+                                    Item prices and totals are calculated from the current catalog. Payment status and gateway records are not changed here.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <DialogClose
+                                render={
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label="Close order form"
+                                        className="absolute top-3 right-3"
                                     />
-                                </label>
-                            ))}
-                            <label className="flex flex-col gap-2 text-sm font-medium">
-                                Country
-                                <select
-                                    required
-                                    value={draft.shipping_address.country}
-                                    onChange={(event) => updateAddress("country", event.target.value)}
-                                    className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
-                                >
-                                    <option value="Bangladesh">Bangladesh</option>
-                                    <option value="BD">BD</option>
-                                </select>
-                            </label>
-                            <label className="flex flex-col gap-2 text-sm font-medium">
-                                Delivery charge
-                                <input
-                                    required
-                                    type="number"
-                                    min="0"
-                                    step="1"
-                                    value={draft.delivery_charge}
-                                    onChange={(event) => setDraft((current) => ({
-                                        ...current,
-                                        delivery_charge: event.target.value,
-                                    }))}
-                                    className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
-                                />
-                            </label>
-                        </div>
-                    </fieldset>
+                                }
+                            >
+                                <X />
+                            </DialogClose>
 
-                    <fieldset className="space-y-3">
-                        <legend className="text-sm font-semibold">Order items</legend>
-                        {draft.items.map((item, index) => {
-                            const product = orderOptions.products.find(
-                                (candidate) => String(candidate.id) === item.product_id,
-                            );
-                            return (
-                                <div key={index} className="grid gap-3 sm:grid-cols-[1fr_140px_auto]">
-                                    <label className="flex flex-col gap-2 text-sm font-medium">
-                                        Product
-                                        <select
-                                            required
-                                            value={item.product_id}
-                                            onChange={(event) => updateItem(index, "product_id", event.target.value)}
-                                            className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
-                                        >
-                                            <option value="" disabled>Select a product</option>
-                                            {orderOptions.products.map((option) => (
-                                                <option
-                                                    key={option.id}
-                                                    value={option.id}
-                                                    disabled={
-                                                        Number(option.stock) <= 0 &&
-                                                        item.product_id !== String(option.id)
-                                                    }
+                            <Notice>{error}</Notice>
+                            {!orderOptions.customers.length && (
+                                <Notice>
+                                    No customer accounts are available for order assignment.
+                                </Notice>
+                            )}
+
+                            <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+                                <Field label="Customer" htmlFor="order-customer" required>
+                                    <Select
+                                        name="user_id"
+                                        required
+                                        value={draft.user_id || null}
+                                        onValueChange={(value) =>
+                                            setDraft((current) => ({
+                                                ...current,
+                                                user_id: String(value ?? ""),
+                                            }))
+                                        }
+                                    >
+                                        <SelectTrigger id="order-customer" className="w-full">
+                                            <SelectValue placeholder="Select a customer" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {orderOptions.customers.map((customer) => (
+                                                <SelectItem
+                                                    key={customer.id}
+                                                    value={String(customer.id)}
                                                 >
-                                                    {option.name} · {formatPrice(option.discount_price ?? option.price)} · {option.stock} in stock
-                                                </option>
+                                                    {customer.name} · {customer.email}
+                                                </SelectItem>
                                             ))}
-                                        </select>
-                                        {product && (
-                                            <span className="text-xs text-muted-foreground">
-                                                Current catalog price: {formatPrice(product.discount_price ?? product.price)}
-                                            </span>
-                                        )}
-                                    </label>
-                                    <label className="flex flex-col gap-2 text-sm font-medium">
-                                        Quantity
-                                        <input
+                                        </SelectContent>
+                                    </Select>
+                                </Field>
+                                <Field
+                                    label="Order status"
+                                    htmlFor="order-status"
+                                    required
+                                    hint={<StatusBadge status={selected?.status} />}
+                                >
+                                    <Select
+                                        name="status"
+                                        required
+                                        value={draft.status}
+                                        onValueChange={(value) =>
+                                            setDraft((current) => ({
+                                                ...current,
+                                                status: String(value ?? ""),
+                                            }))
+                                        }
+                                    >
+                                        <SelectTrigger id="order-status" className="w-full">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {orderStatuses.map((value) => (
+                                                <SelectItem key={value} value={value}>
+                                                    {titleCase(value)}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </Field>
+                            </div>
+
+                            {!editingOrderId && (
+                                <Field
+                                    label="Payment method"
+                                    htmlFor="order-payment-method"
+                                    className="sm:max-w-sm"
+                                >
+                                    <Select
+                                        name="payment_method"
+                                        value={draft.payment_method}
+                                        onValueChange={(value) =>
+                                            setDraft((current) => ({
+                                                ...current,
+                                                payment_method: String(value ?? ""),
+                                            }))
+                                        }
+                                    >
+                                        <SelectTrigger id="order-payment-method" className="w-full">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="online">Online payment</SelectItem>
+                                            <SelectItem value="cod">Cash on delivery</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </Field>
+                            )}
+
+                            <Panel title="Shipping address">
+                                <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+                                    {[
+                                        ["street", "Street address"],
+                                        ["city", "City"],
+                                        ["postal_code", "Postal code"],
+                                        ["phone", "Phone"],
+                                    ].map(([field, label]) => (
+                                        <Field
+                                            key={field}
+                                            label={label}
+                                            htmlFor={`order-address-${field}`}
+                                            required
+                                        >
+                                            <Input
+                                                id={`order-address-${field}`}
+                                                required
+                                                value={draft.shipping_address[field]}
+                                                onChange={(event) =>
+                                                    updateAddress(field, event.target.value)
+                                                }
+                                            />
+                                        </Field>
+                                    ))}
+                                    <Field label="Country" htmlFor="order-country" required>
+                                        <Select
+                                            name="country"
+                                            required
+                                            value={draft.shipping_address.country}
+                                            onValueChange={(value) =>
+                                                updateAddress("country", String(value ?? ""))
+                                            }
+                                        >
+                                            <SelectTrigger id="order-country" className="w-full">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="Bangladesh">Bangladesh</SelectItem>
+                                                <SelectItem value="BD">BD</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </Field>
+                                    <Field
+                                        label="Delivery charge"
+                                        htmlFor="order-delivery-charge"
+                                        required
+                                    >
+                                        <Input
+                                            id="order-delivery-charge"
                                             required
                                             type="number"
-                                            min="1"
+                                            min="0"
                                             step="1"
-                                            value={item.quantity}
-                                            onChange={(event) => updateItem(index, "quantity", event.target.value)}
-                                            className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+                                            value={draft.delivery_charge}
+                                            onChange={(event) =>
+                                                setDraft((current) => ({
+                                                    ...current,
+                                                    delivery_charge: event.target.value,
+                                                }))
+                                            }
                                         />
-                                    </label>
-                                    <div className="flex items-end">
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            disabled={draft.items.length === 1}
-                                            onClick={() => setDraft((current) => ({
-                                                ...current,
-                                                items: current.items.filter((_, itemIndex) => itemIndex !== index),
-                                            }))}
-                                        >
-                                            Remove
-                                        </Button>
-                                    </div>
+                                    </Field>
                                 </div>
-                            );
-                        })}
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => setDraft((current) => ({
-                                ...current,
-                                items: [...current.items, { product_id: "", quantity: "1" }],
-                            }))}
-                        >
-                            <Plus /> Add item
-                        </Button>
-                    </fieldset>
+                            </Panel>
 
-                    {editingOrderId && (
-                        <p className="text-sm text-muted-foreground">
-                            Payment method: {titleCase(selected?.payment_method)} · Payment status: {titleCase(selected?.payment_status)} (read-only; payment records remain unchanged)
-                        </p>
-                    )}
+                            <Panel title="Order items">
+                                <div className="grid min-w-0 gap-3">
+                                    {draft.items.map((item, index) => {
+                                        const product = orderOptions.products.find(
+                                            (candidate) => String(candidate.id) === item.product_id,
+                                        );
+                                        return (
+                                            <div
+                                                key={index}
+                                                className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_140px_auto] sm:items-end"
+                                            >
+                                                <Field
+                                                    label="Product"
+                                                    htmlFor={`order-item-product-${index}`}
+                                                    required
+                                                    hint={
+                                                        product ? (
+                                                            <span className="block truncate">
+                                                                Current catalog price: {formatPrice(product.discount_price ?? product.price)}
+                                                            </span>
+                                                        ) : undefined
+                                                    }
+                                                >
+                                                    <Select
+                                                        name={`product_id_${index}`}
+                                                        required
+                                                        value={item.product_id || null}
+                                                        onValueChange={(value) =>
+                                                            updateItem(index, "product_id", String(value ?? ""))
+                                                        }
+                                                    >
+                                                        <SelectTrigger
+                                                            id={`order-item-product-${index}`}
+                                                            className="w-full"
+                                                        >
+                                                            <SelectValue placeholder="Select a product" />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            {orderOptions.products.map((option) => (
+                                                                <SelectItem
+                                                                    key={option.id}
+                                                                    value={String(option.id)}
+                                                                    disabled={
+                                                                        Number(option.stock) <= 0 &&
+                                                                        item.product_id !== String(option.id)
+                                                                    }
+                                                                >
+                                                                    {option.name} · {formatPrice(option.discount_price ?? option.price)} · {option.stock} in stock
+                                                                </SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                </Field>
+                                                <Field
+                                                    label="Quantity"
+                                                    htmlFor={`order-item-quantity-${index}`}
+                                                    required
+                                                >
+                                                    <Input
+                                                        id={`order-item-quantity-${index}`}
+                                                        required
+                                                        type="number"
+                                                        min="1"
+                                                        step="1"
+                                                        value={item.quantity}
+                                                        onChange={(event) =>
+                                                            updateItem(index, "quantity", event.target.value)
+                                                        }
+                                                    />
+                                                </Field>
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    className="w-full sm:w-auto"
+                                                    disabled={draft.items.length === 1}
+                                                    onClick={() =>
+                                                        setDraft((current) => ({
+                                                            ...current,
+                                                            items: current.items.filter(
+                                                                (_, itemIndex) => itemIndex !== index,
+                                                            ),
+                                                        }))
+                                                    }
+                                                >
+                                                    Remove
+                                                </Button>
+                                            </div>
+                                        );
+                                    })}
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        className="w-full sm:w-auto"
+                                        onClick={() =>
+                                            setDraft((current) => ({
+                                                ...current,
+                                                items: [
+                                                    ...current.items,
+                                                    { product_id: "", quantity: "1" },
+                                                ],
+                                            }))
+                                        }
+                                    >
+                                        <Plus /> Add item
+                                    </Button>
+                                </div>
+                            </Panel>
 
-                    <div className="flex flex-wrap justify-end gap-2">
-                        <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>
-                            Cancel
-                        </Button>
-                        <Button type="submit" variant="cta" disabled={savingOrder || !orderOptions.customers.length}>
-                            {savingOrder ? "Saving..." : editingOrderId ? "Save changes" : "Create order"}
-                        </Button>
-                    </div>
-                </form>
-            )}
+                            {editingOrderId && (
+                                <p className="min-w-0 truncate text-sm text-muted-foreground" title={`Payment method: ${titleCase(selected?.payment_method)} · Payment status: ${titleCase(selected?.payment_status)} (read-only; payment records remain unchanged)`}>
+                                    Payment method: {titleCase(selected?.payment_method)} · Payment status: {titleCase(selected?.payment_status)} (read-only; payment records remain unchanged)
+                                </p>
+                            )}
+
+                            <DialogFooter>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setFormOpen(false)}
+                                >
+                                    Cancel
+                                </Button>
+                                <Button
+                                    type="submit"
+                                    variant="cta"
+                                    loading={savingOrder}
+                                    disabled={!orderOptions.customers.length}
+                                >
+                                    {savingOrder ? "Saving..." : editingOrderId ? "Save changes" : "Create order"}
+                                </Button>
+                            </DialogFooter>
+                        </form>
+                    </DialogContent>
+                )}
+            </Dialog>
 
             {detailLoading && <Loading label="Loading order details..." />}
             {selected && !formOpen && (
-                <section className="space-y-5 rounded-xl border border-border bg-card p-5 sm:p-6">
-                    <header className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                            <p className="text-xs font-medium uppercase text-muted-foreground">Order details</p>
-                            <h3 className="mt-1 text-lg font-semibold">{selected.order_number}</h3>
-                            <p className="mt-1 text-sm text-muted-foreground">
-                                {selected.user.name} · {selected.user.email} · {formatDate(selected.created_at)}
-                            </p>
-                        </div>
-                        <div className="flex gap-2">
-                            <Button type="button" variant="outline" onClick={startEdit} disabled={optionsLoading}>
+                <Panel
+                    title="Order details"
+                    action={
+                        <div className="flex min-w-0 flex-wrap justify-end gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={startEdit}
+                                loading={optionsLoading}
+                            >
                                 <Pencil /> {optionsLoading ? "Loading..." : "Edit order"}
                             </Button>
-                            <Button type="button" variant="outline" onClick={downloadInvoice} disabled={downloading}>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={downloadInvoice}
+                                loading={downloading}
+                            >
                                 <Download /> {downloading ? "Preparing..." : "Invoice"}
                             </Button>
-                            <Button type="button" variant="ghost" size="icon" aria-label="Close order details" onClick={() => setSelected(null)}>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Close order details"
+                                onClick={() => setSelected(null)}
+                            >
                                 <X />
                             </Button>
                         </div>
-                    </header>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <label className="flex flex-col gap-2 text-sm font-medium">
-                            Order status
-                            <select
-                                disabled={savingStatus}
+                    }
+                >
+                    <div className="min-w-0 pb-4">
+                        <h3 className="truncate text-lg font-semibold" title={selected.order_number}>
+                            {selected.order_number}
+                        </h3>
+                        <p
+                            className="mt-1 min-w-0 truncate text-sm text-muted-foreground"
+                            title={`${selected.user.name} · ${selected.user.email} · ${formatDate(selected.created_at)}`}
+                        >
+                            {selected.user.name} · {selected.user.email} · {formatDate(selected.created_at)}
+                        </p>
+                    </div>
+
+                    <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+                        <Field label="Order status" htmlFor="order-detail-status">
+                            <Select
                                 value={selected.status}
-                                onChange={(event) => updateStatus(event.target.value)}
-                                className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+                                disabled={savingStatus}
+                                onValueChange={(value) => updateStatus(String(value ?? ""))}
                             >
-                                {orderStatuses.map((value) => <option key={value} value={value}>{titleCase(value)}</option>)}
-                            </select>
-                        </label>
-                        <div className="space-y-1.5 text-sm">
+                                <SelectTrigger id="order-detail-status" className="w-full">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {orderStatuses.map((value) => (
+                                        <SelectItem key={value} value={value}>
+                                            {titleCase(value)}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </Field>
+                        <div className="min-w-0 space-y-1.5 text-sm">
                             <p className="font-medium">Payment method</p>
-                            <p>{titleCase(selected.payment_method)}</p>
+                            <Badge variant="outline" className="max-w-full truncate capitalize">
+                                {titleCase(selected.payment_method)}
+                            </Badge>
                         </div>
-                        <div className="space-y-1.5 text-sm">
+                        <div className="min-w-0 space-y-1.5 text-sm">
                             <p className="font-medium">Payment status</p>
                             <StatusBadge status={selected.payment_status} type="payment" />
                             {selected.latest_payment && (
-                                <p className="text-xs text-muted-foreground">
+                                <p className="flex min-w-0 flex-wrap items-center gap-1 text-xs text-muted-foreground">
                                     {selected.latest_payment.gateway ?? "Payment"} · {selected.latest_payment.transaction_id ?? "No transaction ID"} · <StatusBadge status={selected.latest_payment.status} type="payment" />
                                 </p>
                             )}
                         </div>
                     </div>
-                    <div className="grid gap-5 md:grid-cols-2">
-                        <div className="space-y-3">
+
+                    <div className="grid min-w-0 gap-5 pt-5 md:grid-cols-2">
+                        <div className="min-w-0 space-y-3">
                             <h4 className="font-semibold">Items</h4>
                             {selected.items.map((item) => (
-                                <div key={item.id} className="flex justify-between gap-4 border-b border-border pb-3 text-sm">
-                                    <span>{item.product.name} × {item.quantity}</span>
-                                    <span>{formatPrice(item.subtotal)}</span>
+                                <div
+                                    key={item.id}
+                                    className="flex min-w-0 justify-between gap-4 border-b border-border pb-3 text-sm"
+                                >
+                                    <span className="min-w-0 truncate">
+                                        {item.product.name} × {item.quantity}
+                                    </span>
+                                    <span className="shrink-0">{formatPrice(item.subtotal)}</span>
                                 </div>
                             ))}
                             {Number(selected.discount_amount) > 0 && (
@@ -651,9 +853,18 @@ export default function AdminOrders() {
                                 <span>Total</span><span>{formatPrice(selected.total_amount)}</span>
                             </div>
                         </div>
-                        <div className="space-y-2 text-sm">
+                        <div className="min-w-0 space-y-2 text-sm">
                             <h4 className="font-semibold">Shipping address</h4>
-                            <p className="text-muted-foreground">
+                            <p
+                                className="min-w-0 truncate text-muted-foreground"
+                                title={[
+                                    selected.shipping_address?.street,
+                                    selected.shipping_address?.city,
+                                    selected.shipping_address?.postal_code,
+                                    selected.shipping_address?.country,
+                                    selected.shipping_address?.phone,
+                                ].filter(Boolean).join(", ")}
+                            >
                                 {[
                                     selected.shipping_address?.street,
                                     selected.shipping_address?.city,
@@ -664,8 +875,11 @@ export default function AdminOrders() {
                             </p>
                             <h4 className="pt-3 font-semibold">Payments</h4>
                             {selected.payments?.length ? selected.payments.map((payment) => (
-                                <div key={payment.id} className="space-y-1 rounded-lg border border-border p-3">
-                                    <p className="text-muted-foreground">
+                                <div key={payment.id} className="min-w-0 space-y-1 rounded-lg border border-border p-3">
+                                    <p
+                                        className="min-w-0 truncate text-muted-foreground"
+                                        title={`${payment.gateway ?? "Gateway"} · ${payment.transaction_id ?? "—"} · ${formatPrice(payment.amount)}`}
+                                    >
                                         {payment.gateway ?? "Gateway"} · {payment.transaction_id ?? "—"} · {formatPrice(payment.amount)}
                                     </p>
                                     <StatusBadge status={payment.status} type="payment" />
@@ -673,7 +887,7 @@ export default function AdminOrders() {
                             )) : <p className="text-muted-foreground">No payment attempts.</p>}
                         </div>
                     </div>
-                </section>
+                </Panel>
             )}
         </div>
     );

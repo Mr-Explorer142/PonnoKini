@@ -10,20 +10,25 @@ import {
     Dumbbell,
     HeartHandshake,
     House,
+    PackageOpen,
     RefreshCw,
     ShieldCheck,
-    ShoppingBag,
     Sparkles,
     Star,
     Truck,
 } from "lucide-react";
 import api from "@/api/axios";
+import EmptyState from "@/components/EmptyState";
+import ErrorState from "@/components/ErrorState";
+import Section from "@/components/Section";
 import {
     Avatar,
     AvatarFallback,
     AvatarImage,
 } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import ProductCard from "@/components/ProductCard";
 import { t } from "@/i18n";
 
@@ -80,47 +85,34 @@ const customerBenefits = [
     },
 ];
 
-function SectionHeading({ id, eyebrow, title, description, href, linkLabel }) {
+function SectionAction({ href, children }) {
     return (
-        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div className="max-w-2xl">
-                <p className="mb-2 text-sm font-semibold tracking-wide text-cta uppercase">
-                    {eyebrow}
-                </p>
-                <h2
-                    id={id}
-                    className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
-                >
-                    {t(title)}
-                </h2>
-                {description && (
-                    <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-                        {t(description)}
-                    </p>
-                )}
-            </div>
-            {href && (
-                <Link
-                    to={href}
-                    className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-cta hover:text-cta-hover hover:underline"
-                >
-                    {linkLabel}
-                    <ArrowRight className="size-4" aria-hidden="true" />
-                </Link>
-            )}
-        </div>
+        <Link
+            to={href}
+            className="inline-flex min-h-10 items-center gap-1 text-small font-semibold text-cta hover:text-cta-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cta"
+        >
+            {children}
+            <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+        </Link>
     );
 }
 
 function ProductGrid({ products, loading, error, emptyMessage, badge }) {
     if (loading) {
         return (
-            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
                 {Array.from({ length: 4 }, (_, index) => (
                     <div
                         key={index}
-                        className="aspect-[4/5] animate-pulse rounded-2xl bg-secondary"
-                    />
+                        className="min-w-0 space-y-3 rounded-2xl border border-border bg-card p-3"
+                        aria-hidden="true"
+                    >
+                        <Skeleton className="aspect-[4/3] w-full rounded-xl" />
+                        <Skeleton className="h-3 w-1/2" />
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-4 w-2/3" />
+                        <Skeleton className="h-10 w-full rounded-lg" />
+                    </div>
                 ))}
             </div>
         );
@@ -128,22 +120,27 @@ function ProductGrid({ products, loading, error, emptyMessage, badge }) {
 
     if (error) {
         return (
-            <p className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
-                {t(error)}
-            </p>
+            <ErrorState
+                title={t("Something went wrong. Please try again.")}
+                description={t(error)}
+                className="py-8"
+            />
         );
     }
 
     if (!products.length) {
         return (
-            <p className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground">
-                {emptyMessage}
-            </p>
+            <EmptyState
+                icon={PackageOpen}
+                title={t("No products found")}
+                description={emptyMessage}
+                className="py-8"
+            />
         );
     }
 
     return (
-        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
             {products.slice(0, 4).map((product, index) => (
                 <ProductCard
                     key={product.id}
@@ -161,7 +158,10 @@ export default function Home() {
     const [newDrops, setNewDrops] = useState([]);
     const [reviews, setReviews] = useState([]);
     const [activeReviewIndex, setActiveReviewIndex] = useState(0);
-    const activeReview = reviews[activeReviewIndex] ?? reviews[0];
+    const safeReviewIndex = reviews.length
+        ? Math.min(activeReviewIndex, reviews.length - 1)
+        : 0;
+    const activeReview = reviews[safeReviewIndex];
     const reviewerName = activeReview?.user ?? t("PonnoKini customer");
     const [activeHeroSlide, setActiveHeroSlide] = useState(0);
     const [heroPaused, setHeroPaused] = useState(false);
@@ -186,6 +186,7 @@ export default function Home() {
     const heroSlides = categoryHeroSlides.length
         ? categoryHeroSlides
         : fallbackHeroSlides;
+    const showReviews = loading.reviews || reviews.length > 0;
 
     useEffect(() => {
         if (
@@ -271,9 +272,10 @@ export default function Home() {
     }, []);
 
     return (
-        <div className="space-y-14 pb-8 sm:space-y-20">
+        <div className="min-w-0 pb-8">
             <section
-                className="relative isolate overflow-hidden rounded-[2rem] border border-border bg-card shadow-sm"
+                aria-labelledby="hero-heading"
+                className="relative isolate overflow-hidden rounded-3xl border border-border bg-card shadow-soft"
                 onMouseEnter={() => setHeroPaused(true)}
                 onMouseLeave={() => setHeroPaused(false)}
                 onFocus={() => setHeroPaused(true)}
@@ -283,100 +285,124 @@ export default function Home() {
                     }
                 }}
             >
-                <div className="pointer-events-none absolute -top-24 -right-24 size-80 rounded-full bg-cta/10 blur-3xl" />
-                <div className="pointer-events-none absolute -bottom-24 -left-16 size-72 rounded-full bg-accent/10 blur-3xl" />
-                <div className="relative grid gap-8 p-6 sm:p-9 lg:grid-cols-[0.85fr_1.35fr] lg:gap-10 lg:p-12">
-                    <div className="flex flex-col justify-center">
-                        <p className="mb-4 inline-flex w-fit items-center gap-2 rounded-full border border-cta/20 bg-accent-soft px-3 py-1.5 text-[11px] font-semibold tracking-wide text-cta uppercase sm:text-xs">
+                <div className="grid min-w-0 gap-8 p-5 sm:p-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.35fr)] lg:gap-10 lg:p-10">
+                    <div className="flex min-w-0 flex-col justify-center">
+                        <Badge
+                            variant="secondary"
+                            className="mb-4 h-auto w-fit gap-2 rounded-full border border-cta/20 bg-accent-soft px-3 py-1.5 text-caption font-semibold tracking-wide text-cta uppercase"
+                        >
                             <Sparkles className="size-4" aria-hidden="true" />
                             {t("Good finds, all in one place")}
-                        </p>
-                        <h1 className="max-w-lg text-4xl leading-[1.02] font-bold tracking-tight text-foreground sm:text-5xl lg:text-[3.25rem]">
+                        </Badge>
+                        <h1
+                            id="hero-heading"
+                            className="max-w-xl text-display font-bold text-foreground"
+                        >
                             {t("Discover what you'll love.")}
                         </h1>
-                        <p className="mt-5 max-w-md text-base leading-relaxed text-muted-foreground sm:text-lg">
+                        <p className="mt-5 max-w-lg text-body leading-body text-muted-foreground sm:text-h4">
                             {t("Explore everyday essentials across tech, home, beauty, books and outdoor gear.")}
                         </p>
                         <div className="mt-7 flex flex-wrap gap-3">
                             <Button
-                                asChild
+                                variant="cta"
                                 size="lg"
-                                className="h-11 rounded-full px-6 text-sm shadow-sm transition-transform hover:-translate-y-0.5"
+                                nativeButton={false}
+                                render={<Link to="/products" />}
+                                className="min-h-11 rounded-full px-6 motion-safe:hover:-translate-y-0.5"
                             >
-                                <Link to="/products" className="inline-flex items-center gap-2">
-                                    {t("Shop now")}
-                                    <ArrowRight className="size-4" aria-hidden="true" />
-                                </Link>
+                                {t("Shop now")}
+                                <ArrowRight className="size-4" aria-hidden="true" />
                             </Button>
                             <Button
-                                asChild
                                 variant="outline"
                                 size="lg"
-                                className="h-11 rounded-full px-6 text-sm"
+                                nativeButton={false}
+                                render={
+                                    <Link to={heroSlides[activeHeroSlide].to} />
+                                }
+                                className="min-h-11 rounded-full px-6"
                             >
-                                <Link
-                                    to={heroSlides[activeHeroSlide].to}
-                                    className="inline-flex items-center gap-2"
-                                >
-                                    {t("Explore collection")}
-                                    <ArrowRight className="size-4" aria-hidden="true" />
-                                </Link>
+                                {t("Explore collection")}
+                                <ArrowRight className="size-4" aria-hidden="true" />
                             </Button>
                         </div>
-                        <div className="mt-8 grid gap-3 text-sm text-muted-foreground sm:grid-cols-2">
-                            <span className="inline-flex items-center gap-2">
-                                <Check className="size-4 text-primary" aria-hidden="true" />
-                                {t("Curated picks, delivered nationwide")}
+                        <div className="mt-8 grid gap-3 text-small text-muted-foreground sm:grid-cols-2">
+                            <span className="inline-flex min-w-0 items-center gap-2">
+                                <Check
+                                    className="size-4 shrink-0 text-primary"
+                                    aria-hidden="true"
+                                />
+                                <span className="truncate">
+                                    {t("Curated picks, delivered nationwide")}
+                                </span>
                             </span>
-                            <span className="inline-flex items-center gap-2">
-                                <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
-                                {t("Secure digital payments")}
+                            <span className="inline-flex min-w-0 items-center gap-2">
+                                <ShieldCheck
+                                    className="size-4 shrink-0 text-primary"
+                                    aria-hidden="true"
+                                />
+                                <span className="truncate">
+                                    {t("Secure digital payments")}
+                                </span>
                             </span>
                         </div>
                     </div>
 
                     <div
-                        className="group relative min-h-[22rem] overflow-hidden rounded-[1.5rem] border border-border bg-secondary shadow-sm sm:min-h-[28rem]"
+                        className="group relative min-w-0 overflow-hidden rounded-3xl border border-border bg-secondary shadow-soft"
                         role="region"
                         aria-roledescription="carousel"
                         aria-label={t("Featured collections")}
                     >
                         <Link
                             to={heroSlides[activeHeroSlide].to}
-                            className="relative block size-full overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-ring"
+                            aria-label={t(heroSlides[activeHeroSlide].name)}
+                            className="relative block aspect-[4/5] w-full overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-cta sm:aspect-[16/10]"
                         >
                             <img
                                 key={heroSlides[activeHeroSlide].id}
                                 src={heroSlides[activeHeroSlide].image}
                                 alt={heroSlides[activeHeroSlide].name}
-                                className="size-full object-cover transition-transform duration-700 group-hover:scale-105 motion-reduce:transition-none"
+                                className="size-full object-cover motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-105"
                                 fetchPriority="high"
                             />
-                            <div className="absolute inset-0 bg-black/60" />
-                            <div className="absolute top-4 left-4 inline-flex items-center gap-2 rounded-full border border-white/40 bg-white/90 px-3 py-1.5 text-xs font-semibold text-foreground shadow-sm backdrop-blur-md">
-                                <Sparkles className="size-3.5 text-cta" aria-hidden="true" />
-                                {t("Featured collection")}
-                            </div>
-                            <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 text-white sm:p-6">
+                            <span
+                                className="absolute inset-0 bg-black/55"
+                                aria-hidden="true"
+                            />
+                            <Badge
+                                variant="secondary"
+                                className="absolute top-4 left-4 h-auto max-w-[calc(100%-2rem)] gap-2 rounded-full bg-card px-3 py-1.5 text-caption font-semibold text-foreground shadow-soft"
+                            >
+                                <Sparkles
+                                    className="size-3.5 shrink-0 text-cta"
+                                    aria-hidden="true"
+                                />
+                                <span className="truncate">
+                                    {t("Featured collection")}
+                                </span>
+                            </Badge>
+                            <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5 text-white sm:p-6">
                                 <div className="min-w-0">
-                                    <p className="mb-1 text-[11px] font-semibold tracking-[0.16em] text-white/75 uppercase">
+                                    <p className="mb-1 truncate text-caption font-semibold tracking-[0.16em] text-white/75 uppercase">
                                         {t(heroSlides[activeHeroSlide].category)}
                                     </p>
-                                    <h2 className="line-clamp-2 text-xl font-semibold leading-snug sm:text-2xl">
+                                    <h2 className="line-clamp-2 text-h3 font-semibold leading-snug sm:text-h2">
                                         {t(heroSlides[activeHeroSlide].name)}
                                     </h2>
                                 </div>
-                                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/15 backdrop-blur-md">
+                                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/15">
                                     <ArrowRight className="size-5" aria-hidden="true" />
                                 </span>
                             </div>
                         </Link>
-                        <div className="absolute top-4 right-4 flex items-center gap-2">
+                        <div className="absolute inset-x-0 bottom-24 flex items-center justify-center gap-1.5 sm:inset-x-auto sm:top-4 sm:right-4 sm:bottom-auto sm:justify-end">
                             <Button
                                 type="button"
                                 variant="ghost"
                                 size="icon"
-                                className="size-9 rounded-full border border-white/40 bg-white/15 text-white backdrop-blur-md hover:bg-white/25 hover:text-white"
+                                className="size-10 rounded-full border border-white/30 bg-black/45 text-white hover:bg-black/60 hover:text-white focus-visible:ring-cta/60"
                                 aria-label={t("Previous product")}
                                 onClick={() =>
                                     setActiveHeroSlide(
@@ -388,16 +414,18 @@ export default function Home() {
                             >
                                 <ChevronLeft className="size-4" aria-hidden="true" />
                             </Button>
-                            <div className="flex items-center gap-1.5 rounded-full border border-white/40 bg-white/15 px-2.5 py-2 backdrop-blur-md">
+                            <span className="inline-flex h-10 items-center rounded-full border border-white/30 bg-black/45 px-3 text-small text-white sm:hidden">
+                                {t(":current of :total", {
+                                    current: activeHeroSlide + 1,
+                                    total: heroSlides.length,
+                                })}
+                            </span>
+                            <div className="hidden items-center gap-0.5 rounded-full border border-white/30 bg-black/45 px-1.5 py-1 sm:flex">
                                 {heroSlides.map((slide, index) => (
                                     <button
                                         key={slide.id}
                                         type="button"
-                                        className={`h-1.5 rounded-full transition-all motion-reduce:transition-none ${
-                                            activeHeroSlide === index
-                                                ? "w-5 bg-cta"
-                                                : "w-1.5 bg-white/50 hover:bg-white/80"
-                                        }`}
+                                        className="grid size-10 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-cta"
                                         aria-label={t("Show product :number", {
                                             number: index + 1,
                                         })}
@@ -407,18 +435,27 @@ export default function Home() {
                                                 : undefined
                                         }
                                         onClick={() => setActiveHeroSlide(index)}
-                                    />
+                                    >
+                                        <span
+                                            className={`block h-1.5 rounded-full motion-safe:transition-all ${
+                                                activeHeroSlide === index
+                                                    ? "w-5 bg-cta"
+                                                    : "w-1.5 bg-white/60 hover:bg-white"
+                                            }`}
+                                        />
+                                    </button>
                                 ))}
                             </div>
                             <Button
                                 type="button"
                                 variant="ghost"
                                 size="icon"
-                                className="size-9 rounded-full border border-white/40 bg-white/15 text-white backdrop-blur-md hover:bg-white/25 hover:text-white"
+                                className="size-10 rounded-full border border-white/30 bg-black/45 text-white hover:bg-black/60 hover:text-white focus-visible:ring-cta/60"
                                 aria-label={t("Next product")}
                                 onClick={() =>
                                     setActiveHeroSlide(
-                                        (current) => (current + 1) % heroSlides.length,
+                                        (current) =>
+                                            (current + 1) % heroSlides.length,
                                     )
                                 }
                             >
@@ -429,64 +466,85 @@ export default function Home() {
                 </div>
             </section>
 
-            <section className="grid gap-3 rounded-2xl border border-border bg-card px-4 py-4 text-sm sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
-                {[
-                    [Truck, "Nationwide delivery", "Across Bangladesh"],
-                    [HeartHandshake, "Quality guarantee", "Trusted selection"],
-                    [ShieldCheck, "Secure payments", "Protected checkout"],
-                    [Sparkles, "Curated picks", "Everyday essentials"],
-                ].map(([Icon, title, description]) => (
-                    <div key={title} className="flex items-center gap-3">
-                        <Icon className="size-5 shrink-0 text-accent" aria-hidden="true" />
-                        <div>
-                            <p className="text-xs font-semibold text-foreground">{t(title)}</p>
-                            <p className="text-xs text-muted-foreground">{t(description)}</p>
+            <Section
+                as="div"
+                spacing="compact"
+                aria-label={t("Customer benefits")}
+            >
+                <div className="grid gap-4 rounded-2xl border border-border bg-card px-4 py-4 text-small shadow-soft sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+                    {[
+                        [Truck, "Nationwide delivery", "Across Bangladesh"],
+                        [HeartHandshake, "Quality guarantee", "Trusted selection"],
+                        [ShieldCheck, "Secure payments", "Protected checkout"],
+                        [Sparkles, "Curated picks", "Everyday essentials"],
+                    ].map(([Icon, title, description]) => (
+                        <div key={title} className="flex min-w-0 items-center gap-3">
+                            <Icon
+                                className="size-5 shrink-0 text-accent"
+                                aria-hidden="true"
+                            />
+                            <div className="min-w-0">
+                                <p className="truncate text-caption font-semibold text-foreground">
+                                    {t(title)}
+                                </p>
+                                <p className="truncate text-caption text-muted-foreground">
+                                    {t(description)}
+                                </p>
+                            </div>
                         </div>
-                    </div>
-                ))}
-            </section>
+                    ))}
+                </div>
+            </Section>
 
-            <section aria-labelledby="categories-heading">
-                <SectionHeading
-                    id="categories-heading"
-                    eyebrow={t("Explore")}
-                    title={t("Find your kind of thing")}
-                    description={t("Browse the collections that make shopping a little easier.")}
-                />
+            <Section
+                aria-labelledby="categories-heading"
+                eyebrow={t("Explore")}
+                title={
+                    <span id="categories-heading">
+                        {t("Find your kind of thing")}
+                    </span>
+                }
+                description={t("Browse the collections that make shopping a little easier.")}
+                action={<SectionAction href="/products">{t("Browse products")}</SectionAction>}
+            >
                 {loading.categories ? (
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
                         {Array.from({ length: 5 }, (_, index) => (
-                            <div
+                            <Skeleton
                                 key={index}
-                                className="h-36 animate-pulse rounded-2xl bg-secondary"
+                                className="h-36 rounded-2xl"
+                                aria-hidden="true"
                             />
                         ))}
                     </div>
                 ) : errors.categories ? (
-                    <p className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
-                        {errors.categories}
-                    </p>
+                    <ErrorState
+                        title={t("Something went wrong. Please try again.")}
+                        description={errors.categories}
+                        className="py-8"
+                    />
                 ) : categories.length ? (
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
                         {categories.slice(0, 5).map((category, index) => {
                             const Icon =
                                 categoryIcons.find(({ match }) =>
                                     match.test(category.name),
-                                )?.icon ?? categoryIcons[index % categoryIcons.length].icon;
+                                )?.icon ??
+                                categoryIcons[index % categoryIcons.length].icon;
                             return (
                                 <Link
                                     key={category.id}
                                     to={`/products?category_id=${category.id}`}
-                                    className="group flex min-h-36 flex-col justify-between rounded-2xl border border-border bg-card p-4 transition-all hover:-translate-y-1 hover:border-ring/50 hover:shadow-lg hover:shadow-foreground/5 sm:p-5"
+                                    className="group flex min-h-36 min-w-0 flex-col justify-between rounded-2xl border border-border bg-card p-4 shadow-soft transition-[transform,box-shadow,border-color] hover:border-cta/40 focus-visible:border-cta focus-visible:ring-3 focus-visible:ring-cta/30 motion-safe:hover:-translate-y-1 motion-safe:hover:shadow-lift sm:p-5"
                                 >
-                                    <span className="flex size-11 items-center justify-center rounded-xl bg-secondary text-foreground transition-colors group-hover:bg-cta group-hover:text-cta-foreground">
+                                    <span className="grid size-11 place-items-center rounded-xl bg-secondary text-foreground transition-colors motion-reduce:transition-none group-hover:bg-cta group-hover:text-cta-foreground">
                                         <Icon
                                             className="size-5"
                                             aria-hidden="true"
                                         />
                                     </span>
-                                    <span className="mt-4 flex items-center justify-between gap-2 text-sm font-semibold text-foreground sm:text-base">
-                                        <span className="line-clamp-2">
+                                    <span className="mt-4 flex min-w-0 items-center justify-between gap-2 text-small font-semibold text-foreground sm:text-body">
+                                        <span className="line-clamp-2 min-w-0">
                                             {t(category.name)}
                                         </span>
                                         <ChevronRight
@@ -499,21 +557,28 @@ export default function Home() {
                         })}
                     </div>
                 ) : (
-                    <p className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground">
-                        {t("New collections are on the way. Check back soon.")}
-                    </p>
+                    <EmptyState
+                        icon={PackageOpen}
+                        title={t("Explore categories")}
+                        description={t("New collections are on the way. Check back soon.")}
+                        className="py-8"
+                    />
                 )}
-            </section>
+            </Section>
 
-            <section aria-labelledby="bestsellers-heading">
-                <SectionHeading
-                    id="bestsellers-heading"
-                    eyebrow={t("Customer favorites")}
-                    title={t("Best sellers")}
-                    description={t("Popular picks ranked by quantity in successfully paid orders.")}
-                    href="/products?sort=best_selling"
-                    linkLabel={t("Shop best sellers")}
-                />
+            <Section
+                aria-labelledby="bestsellers-heading"
+                eyebrow={t("Customer favorites")}
+                title={
+                    <span id="bestsellers-heading">{t("Best sellers")}</span>
+                }
+                description={t("Popular picks ranked by quantity in successfully paid orders.")}
+                action={
+                    <SectionAction href="/products?sort=best_selling">
+                        {t("Shop best sellers")}
+                    </SectionAction>
+                }
+            >
                 <ProductGrid
                     products={bestSellers}
                     loading={loading.bestSellers}
@@ -521,17 +586,19 @@ export default function Home() {
                     emptyMessage={t("Our best sellers are coming soon. Explore the catalog to find your next favorite.")}
                     badge={(index) => (index === 0 ? t("Customer favorite") : null)}
                 />
-            </section>
+            </Section>
 
-            <section aria-labelledby="new-drops-heading">
-                <SectionHeading
-                    id="new-drops-heading"
-                    eyebrow={t("Just arrived")}
-                    title={t("New drops")}
-                    description={t("The latest additions to the PonnoKini collection.")}
-                    href="/products?sort=latest"
-                    linkLabel={t("See all new arrivals")}
-                />
+            <Section
+                aria-labelledby="new-drops-heading"
+                eyebrow={t("Just arrived")}
+                title={<span id="new-drops-heading">{t("New drops")}</span>}
+                description={t("The latest additions to the PonnoKini collection.")}
+                action={
+                    <SectionAction href="/products?sort=latest">
+                        {t("See all new arrivals")}
+                    </SectionAction>
+                }
+            >
                 <ProductGrid
                     products={newDrops}
                     loading={loading.newDrops}
@@ -539,256 +606,225 @@ export default function Home() {
                     emptyMessage={t("We're adding new products soon. In the meantime, take a look at the catalog.")}
                     badge={(index) => (index === 0 ? t("Just added") : null)}
                 />
-            </section>
+            </Section>
 
-            <section
-                aria-labelledby="deals-heading"
-                className="overflow-hidden rounded-3xl border border-border bg-secondary p-6 sm:p-9"
-            >
-                <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
-                    <div className="max-w-2xl">
-                        <p className="mb-2 text-sm font-semibold tracking-wide text-cta uppercase">
+            <Section aria-labelledby="deals-heading">
+                <div className="flex min-w-0 flex-col items-start justify-between gap-5 rounded-3xl border border-border bg-secondary p-6 shadow-soft sm:flex-row sm:items-center sm:p-9">
+                    <div className="min-w-0 max-w-2xl">
+                        <p className="mb-2 text-small font-semibold tracking-wide text-cta uppercase">
                             {t("Worth keeping an eye on")}
                         </p>
                         <h2
                             id="deals-heading"
-                            className="text-2xl font-bold tracking-tight sm:text-3xl"
+                            className="text-h2 font-bold tracking-tight text-foreground"
                         >
                             {t("Limited-time deals")}
                         </h2>
-                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                        <p className="mt-2 max-w-xl text-small leading-body text-muted-foreground sm:text-body">
                             {t("No active promotions right now. Browse the catalog and check back soon for upcoming offers.")}
                         </p>
                     </div>
                     <Button
-                        asChild
                         variant="outline"
-                        className="shrink-0 rounded-full border-border bg-card"
+                        nativeButton={false}
+                        render={<Link to="/products" />}
+                        className="min-h-10 shrink-0 rounded-full border-border bg-card"
                     >
-                        <Link
-                            to="/products"
-                            className="inline-flex items-center gap-2"
-                        >
-                            {t("Explore the catalog")}
-                            <ArrowRight
-                                className="size-4"
-                                aria-hidden="true"
-                            />
-                        </Link>
+                        {t("Explore the catalog")}
+                        <ArrowRight className="size-4" aria-hidden="true" />
                     </Button>
                 </div>
-            </section>
+            </Section>
 
-            <section
+            <Section
                 aria-labelledby="benefits-heading"
-                className="rounded-3xl bg-card px-5 py-8 ring-1 ring-border sm:px-8 sm:py-10"
+                eyebrow={t("Shop with confidence")}
+                title={
+                    <span id="benefits-heading">{t("A better way to shop")}</span>
+                }
+                description={t("The little things that make every order feel easier.")}
             >
-                <SectionHeading
-                    id="benefits-heading"
-                    eyebrow={t("Shop with confidence")}
-                    title={t("A better way to shop")}
-                    description={t("The little things that make every order feel easier.")}
-                />
                 <div className="grid gap-6 sm:grid-cols-3 sm:gap-5">
                     {customerBenefits.map(({ icon: Icon, title, description }) => (
-                        <div key={title} className="flex items-start gap-4">
-                            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-secondary text-primary">
+                        <div
+                            key={title}
+                            className="flex min-w-0 items-start gap-4 rounded-2xl border border-border bg-card p-5 shadow-soft"
+                        >
+                            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-secondary text-primary">
                                 <Icon className="size-6" aria-hidden="true" />
                             </span>
-                            <div>
-                                <h3 className="font-semibold text-foreground">
+                            <div className="min-w-0">
+                                <h3 className="text-h4 font-semibold text-foreground">
                                     {t(title)}
                                 </h3>
-                                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                                <p className="mt-1 text-small leading-body text-muted-foreground">
                                     {t(description)}
                                 </p>
                             </div>
                         </div>
                     ))}
                 </div>
-            </section>
+            </Section>
 
-            <section aria-labelledby="reviews-heading">
-                <SectionHeading
-                    id="reviews-heading"
+            {showReviews && (
+                <Section
+                    aria-labelledby="reviews-heading"
                     eyebrow={t("Kind words")}
-                    title={t("What shoppers are saying")}
+                    title={
+                        <span id="reviews-heading">
+                            {t("What shoppers are saying")}
+                        </span>
+                    }
                     description={t("Thoughts shared by customers who have shopped with us.")}
-                />
-                {loading.reviews ? (
-                    <div className="grid gap-4 md:grid-cols-3">
-                        {Array.from({ length: 3 }, (_, index) => (
-                            <div
-                                key={index}
-                                className="h-48 animate-pulse rounded-2xl bg-secondary"
-                            />
-                        ))}
-                    </div>
-                ) : errors.reviews ? (
-                    <p className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
-                        {errors.reviews}
-                    </p>
-                ) : reviews.length ? (
-                    <div
-                        role="region"
-                        aria-label={t("Customer reviews")}
-                        className="mx-auto max-w-4xl"
-                        aria-roledescription={t("carousel")}
-                    >
-                        <article
-                            key={activeReview.id}
-                            className="rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-9"
-                            role="group"
-                            aria-roledescription={t("slide")}
-                            aria-label={t(":current of :total", {
-                                current: activeReviewIndex + 1,
-                                total: reviews.length,
-                            })}
+                >
+                    {loading.reviews ? (
+                        <div className="grid gap-4 md:grid-cols-3">
+                            {Array.from({ length: 3 }, (_, index) => (
+                                <Skeleton
+                                    key={index}
+                                    className="h-48 rounded-2xl"
+                                    aria-hidden="true"
+                                />
+                            ))}
+                        </div>
+                    ) : (
+                        <div
+                            role="region"
+                            aria-label={t("Customer reviews")}
+                            className="mx-auto min-w-0 max-w-4xl"
+                            aria-roledescription={t("carousel")}
                         >
-                            <div className="flex flex-wrap items-center justify-between gap-4">
-                                <div
-                                    className="flex gap-1 text-accent"
-                                    aria-label={t("out of :count stars", {
-                                        count: activeReview.rating,
-                                    })}
-                                >
-                                    {Array.from({ length: 5 }, (_, index) => (
-                                        <Star
-                                            key={index}
-                                            className={`size-4 ${index < activeReview.rating ? "fill-current" : "text-border"}`}
-                                            aria-hidden="true"
+                            <article
+                                key={activeReview.id}
+                                className="min-w-0 rounded-3xl border border-border bg-card p-6 shadow-soft sm:p-9"
+                                role="group"
+                                aria-roledescription={t("slide")}
+                                aria-label={t(":current of :total", {
+                                    current: safeReviewIndex + 1,
+                                    total: reviews.length,
+                                })}
+                            >
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <div
+                                        className="flex gap-1 text-accent"
+                                        aria-label={t("out of :count stars", {
+                                            count: activeReview.rating,
+                                        })}
+                                    >
+                                        {Array.from({ length: 5 }, (_, index) => (
+                                            <Star
+                                                key={index}
+                                                className={`size-4 ${
+                                                    index < activeReview.rating
+                                                        ? "fill-current"
+                                                        : "text-border"
+                                                }`}
+                                            />
+                                        ))}
+                                    </div>
+                                    <span className="min-w-0 truncate text-small text-muted-foreground">
+                                        {activeReview.product?.name
+                                            ? t("Reviewed :product", {
+                                                  product: activeReview.product.name,
+                                              })
+                                            : activeReview.created_at}
+                                    </span>
+                                </div>
+                                <blockquote className="mt-6 line-clamp-5 text-h4 leading-body text-foreground sm:text-h3">
+                                    “{activeReview.comment}”
+                                </blockquote>
+                                <div className="mt-8 flex min-w-0 items-center gap-3 border-t border-border pt-6">
+                                    <Avatar className="size-12 shrink-0 ring-2 ring-background">
+                                        <AvatarImage
+                                            src={activeReview.user_avatar ?? undefined}
+                                            alt={reviewerName}
                                         />
+                                        <AvatarFallback className="bg-secondary font-semibold text-secondary-foreground">
+                                            {reviewerName
+                                                .split(/\s+/)
+                                                .filter(Boolean)
+                                                .slice(0, 2)
+                                                .map((part) => part[0]?.toUpperCase())
+                                                .join("")}
+                                        </AvatarFallback>
+                                    </Avatar>
+                                    <div className="min-w-0">
+                                        <p className="truncate font-semibold text-foreground">
+                                            {reviewerName}
+                                        </p>
+                                        <Badge
+                                            variant="secondary"
+                                            className="mt-1 h-auto text-caption font-medium text-muted-foreground"
+                                        >
+                                            {t("Verified customer review")}
+                                        </Badge>
+                                    </div>
+                                </div>
+                            </article>
+
+                            <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    aria-label={t("Previous review")}
+                                    disabled={reviews.length < 2}
+                                    onClick={() =>
+                                        setActiveReviewIndex(
+                                            (current) =>
+                                                (current - 1 + reviews.length) %
+                                                reviews.length,
+                                        )
+                                    }
+                                >
+                                    <ChevronLeft aria-hidden="true" />
+                                </Button>
+                                <div className="flex max-w-full flex-wrap items-center justify-center gap-0.5">
+                                    {reviews.map((review, index) => (
+                                        <button
+                                            key={review.id}
+                                            type="button"
+                                            className="grid size-10 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cta"
+                                            aria-label={t("Show review :number", {
+                                                number: index + 1,
+                                            })}
+                                            aria-current={
+                                                index === safeReviewIndex
+                                                    ? "true"
+                                                    : undefined
+                                            }
+                                            onClick={() => setActiveReviewIndex(index)}
+                                        >
+                                            <span
+                                                className={`size-2.5 rounded-full motion-safe:transition-colors ${
+                                                    index === safeReviewIndex
+                                                        ? "bg-cta"
+                                                        : "bg-border hover:bg-muted-foreground"
+                                                }`}
+                                            />
+                                        </button>
                                     ))}
                                 </div>
-                                <span className="text-sm text-muted-foreground">
-                                    {activeReview.product?.name
-                                        ? t("Reviewed :product", {
-                                              product: activeReview.product.name,
-                                          })
-                                        : activeReview.created_at}
-                                </span>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    aria-label={t("Next review")}
+                                    disabled={reviews.length < 2}
+                                    onClick={() =>
+                                        setActiveReviewIndex(
+                                            (current) =>
+                                                (current + 1) % reviews.length,
+                                        )
+                                    }
+                                >
+                                    <ChevronRight aria-hidden="true" />
+                                </Button>
                             </div>
-                            <blockquote className="mt-6 text-lg leading-relaxed text-foreground sm:text-2xl">
-                                “{activeReview.comment}”
-                            </blockquote>
-                            <div className="mt-8 flex items-center gap-3 border-t border-border pt-6">
-                                <Avatar className="size-12 ring-2 ring-background">
-                                    <AvatarImage
-                                        src={activeReview.user_avatar ?? undefined}
-                                        alt={reviewerName}
-                                    />
-                                    <AvatarFallback className="bg-secondary font-semibold text-secondary-foreground">
-                                        {reviewerName
-                                            .split(/\s+/)
-                                            .filter(Boolean)
-                                            .slice(0, 2)
-                                            .map((part) => part[0]?.toUpperCase())
-                                            .join("")}
-                                    </AvatarFallback>
-                                </Avatar>
-                                <div>
-                                    <p className="font-semibold text-foreground">
-                                        {reviewerName}
-                                    </p>
-                                    <p className="text-sm text-muted-foreground">
-                                        {t("Verified customer review")}
-                                    </p>
-                                </div>
-                            </div>
-                        </article>
-
-                        <div className="mt-5 flex items-center justify-center gap-3">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="icon"
-                                aria-label={t("Previous review")}
-                                disabled={reviews.length < 2}
-                                onClick={() =>
-                                    setActiveReviewIndex(
-                                        (current) =>
-                                            (current - 1 + reviews.length) %
-                                            reviews.length,
-                                    )
-                                }
-                            >
-                                <ChevronLeft
-                                    className="cursor-pointer"
-                                    aria-hidden="true"
-                                />
-                            </Button>
-                            <div className="flex items-center gap-2">
-                                {reviews.map((review, index) => (
-                                    <button
-                                        key={review.id}
-                                        type="button"
-                                        aria-label={t("Show review :number", {
-                                            number: index + 1,
-                                        })}
-                                        aria-current={
-                                            index === activeReviewIndex
-                                                ? "true"
-                                                : undefined
-                                        }
-                                        onClick={() => setActiveReviewIndex(index)}
-                                        className={`size-2.5 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                                            index === activeReviewIndex
-                                                ? "bg-cta"
-                                                : "bg-border hover:bg-muted-foreground"
-                                        }`}
-                                    />
-                                ))}
-                            </div>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="icon"
-                                aria-label={t("Next review")}
-                                disabled={reviews.length < 2}
-                                onClick={() =>
-                                    setActiveReviewIndex(
-                                        (current) => (current + 1) % reviews.length,
-                                    )
-                                }
-                            >
-                                <ChevronRight
-                                    className="cursor-pointer"
-                                    aria-hidden="true"
-                                />
-                            </Button>
                         </div>
-                    </div>
-                ) : (
-                    <div className="rounded-2xl border border-border bg-card p-6 text-center">
-                        <ShoppingBag
-                            className="mx-auto size-8 text-primary"
-                            aria-hidden="true"
-                        />
-                        <p className="mt-3 font-semibold text-foreground">
-                            {t("Your experience could be the first story here.")}
-                        </p>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            {t("Shop a favorite and share what you think.")}
-                        </p>
-                        <Button
-                            asChild
-                            variant="outline"
-                            className="mt-4 rounded-full"
-                        >
-                            <Link
-                                to="/products"
-                                className="inline-flex items-center gap-2"
-                            >
-                                {t("Explore products")}
-                                <ArrowRight
-                                    className="size-4"
-                                    aria-hidden="true"
-                                />
-                            </Link>
-                        </Button>
-                    </div>
-                )}
-            </section>
+                    )}
+                </Section>
+            )}
         </div>
     );
 }

@@ -3,18 +3,18 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
     CalendarDays,
     Camera,
+    CheckCircle2,
+    CircleAlert,
     KeyRound,
-    LoaderCircle,
     LogOut,
     Mail,
     Package,
     ShieldCheck,
 } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
     Card,
     CardContent,
@@ -23,6 +23,20 @@ import {
     CardHeader,
     CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import EmptyState from "@/components/EmptyState";
+import PageHeader from "@/components/PageHeader";
+import PriceDisplay from "@/components/PriceDisplay";
 import api from "@/api/axios";
 import { useAuthStore } from "@/store/useAuthStore";
 import { getIntlLocale, t } from "@/i18n";
@@ -50,6 +64,9 @@ const formatDate = (value) =>
           })
         : "—";
 
+const titleCase = (value = "") =>
+    value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+
 const getErrorMessage = (error, fallback) =>
     error.response?.data?.message ||
     Object.values(error.response?.data?.errors ?? {}).flat()[0] ||
@@ -57,13 +74,13 @@ const getErrorMessage = (error, fallback) =>
 
 function InfoRow({ icon: Icon, label, children }) {
     return (
-        <div className="flex items-start gap-3 py-3">
-            <Icon className="mt-0.5 size-5 shrink-0 text-primary" />
-            <div className="min-w-0">
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">
+        <div className="flex min-w-0 items-start gap-3 py-3">
+            <Icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+            <div className="min-w-0 space-y-0.5">
+                <p className="text-caption font-semibold tracking-wide text-muted-foreground uppercase">
                     {label}
                 </p>
-                <div className="wrap-break-word text-sm font-medium">
+                <div className="wrap-break-word text-small font-medium">
                     {children}
                 </div>
             </div>
@@ -71,19 +88,57 @@ function InfoRow({ icon: Icon, label, children }) {
     );
 }
 
+function NoticeAlert({ notice }) {
+    if (!notice) return null;
+
+    const isError = notice.type === "error";
+
+    return (
+        <Alert
+            variant={isError ? "destructive" : "default"}
+            role={isError ? "alert" : "status"}
+            className={
+                isError
+                    ? "border-destructive/30 bg-destructive/10"
+                    : "border-success/30 bg-success/10 text-success"
+            }
+        >
+            {isError ? (
+                <CircleAlert aria-hidden="true" />
+            ) : (
+                <CheckCircle2 aria-hidden="true" />
+            )}
+            <AlertDescription className={isError ? undefined : "text-success"}>
+                {t(notice.text, { email: notice.email ?? "" })}
+            </AlertDescription>
+        </Alert>
+    );
+}
+
 function ProfileSkeleton() {
     return (
-        <div className="mx-auto mt-5 max-w-2xl animate-pulse space-y-4 rounded-xl border border-border bg-card p-4 sm:mt-10 sm:p-6">
-            <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-                <div className="size-16 shrink-0 rounded-full bg-secondary sm:size-20" />
-                <div className="min-w-0 flex-1 space-y-2">
-                    <div className="h-5 w-40 max-w-full rounded bg-secondary" />
-                    <div className="h-4 w-56 max-w-full rounded bg-secondary" />
+        <div
+            className="mx-auto w-full min-w-0 max-w-2xl space-y-5 py-6 sm:py-10"
+            role="status"
+            aria-label={t("Loading")}
+        >
+            <Skeleton className="h-9 w-40 max-w-full" />
+            <div className="min-w-0 rounded-xl border border-border bg-card p-5 shadow-soft">
+                <div className="flex min-w-0 items-center gap-4">
+                    <Skeleton className="size-16 shrink-0 rounded-full sm:size-20" />
+                    <div className="min-w-0 flex-1 space-y-2">
+                        <Skeleton className="h-6 w-40 max-w-full" />
+                        <Skeleton className="h-4 w-56 max-w-full" />
+                        <Skeleton className="h-5 w-24 max-w-full" />
+                    </div>
+                </div>
+                <Separator className="my-5" />
+                <div className="space-y-3">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-4 w-1/2" />
                 </div>
             </div>
-            <div className="h-4 w-full rounded bg-secondary" />
-            <div className="h-4 w-3/4 rounded bg-secondary" />
-            <div className="h-4 w-1/2 rounded bg-secondary" />
         </div>
     );
 }
@@ -404,211 +459,229 @@ export default function Profile() {
           })
         : t("Email & password");
 
-    return (
-        <Card className="mx-auto mt-5 w-full max-w-2xl border-border sm:mt-10">
-            <CardHeader>
-                <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-                    <div className="flex shrink-0 flex-col items-center gap-2">
-                        <Avatar className="size-16 border-2 border-border sm:size-20">
-                            <AvatarImage src={user.avatar} alt={user.name} />
-                            <AvatarFallback className="bg-secondary text-xl font-semibold text-secondary-foreground">
-                                {getInitials(user.name)}
-                            </AvatarFallback>
-                        </Avatar>
-                        <input
-                            ref={avatarInputRef}
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            className="sr-only"
-                            aria-label={t("Choose a profile photo")}
-                            onChange={handleAvatarChange}
-                        />
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={avatarUploading}
-                            onClick={() => avatarInputRef.current?.click()}
-                        >
-                            {avatarUploading ? (
-                                <LoaderCircle className="animate-spin" aria-hidden="true" />
-                            ) : (
-                                <Camera aria-hidden="true" />
-                            )}
-                            {t(
-                                avatarUploading
-                                    ? "Uploading..."
-                                    : user.avatar
-                                      ? "Change photo"
-                                      : "Upload photo",
-                            )}
-                        </Button>
-                    </div>
+    const verifiedNotice =
+        verifiedParam === "1"
+            ? { type: "success", text: "Your email has been verified." }
+            : verifiedParam === "invalid"
+              ? {
+                    type: "error",
+                    text: "That verification link is invalid or has expired.",
+                }
+              : null;
 
-                    <div className="min-w-0 space-y-1">
-                        <CardTitle className="wrap-break-word text-xl sm:text-2xl">
-                            {user.name}
-                        </CardTitle>
-                        <CardDescription className="break-all">
-                            {user.email}
-                        </CardDescription>
-                        <div className="flex flex-wrap gap-2 pt-1">
-                            {roles.map((role) => (
-                                <Badge key={role} className="capitalize">
-                                    {t(role)}
-                                </Badge>
-                            ))}
-                            <Badge
+    return (
+        <section className="mx-auto w-full min-w-0 max-w-2xl space-y-5 py-6 sm:py-10">
+            <PageHeader title={t("Profile")} description={t("Your account")} />
+
+            <Card className="w-full min-w-0 border-border shadow-soft">
+                <CardHeader className="px-5 pt-6 sm:px-6">
+                    <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
+                        <div className="flex shrink-0 flex-col items-center gap-2">
+                            <Avatar className="size-16 border-2 border-border sm:size-20">
+                                <AvatarImage src={user.avatar} alt={user.name} />
+                                <AvatarFallback className="bg-secondary text-xl font-semibold text-secondary-foreground">
+                                    {getInitials(user.name)}
+                                </AvatarFallback>
+                            </Avatar>
+                            <input
+                                ref={avatarInputRef}
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                className="sr-only"
+                                aria-label={t("Choose a profile photo")}
+                                onChange={handleAvatarChange}
+                            />
+                            <Button
+                                type="button"
                                 variant="outline"
-                                className={
-                                    isVerified
-                                        ? "border-success/30 bg-success/10 text-success"
-                                        : "border-warning/30 bg-warning/10 text-warning-foreground dark:text-warning"
-                                }
+                                size="sm"
+                                loading={avatarUploading}
+                                onClick={() => avatarInputRef.current?.click()}
                             >
-                                {t(isVerified ? "Verified" : "Not verified")}
-                            </Badge>
+                                {!avatarUploading && (
+                                    <Camera aria-hidden="true" />
+                                )}
+                                {t(
+                                    avatarUploading
+                                        ? "Uploading..."
+                                        : user.avatar
+                                          ? "Change photo"
+                                          : "Upload photo",
+                                )}
+                            </Button>
+                        </div>
+
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                            <CardTitle className="wrap-break-word text-h3 sm:text-h2">
+                                {user.name}
+                            </CardTitle>
+                            <CardDescription className="break-all text-small">
+                                {user.email}
+                            </CardDescription>
+                            <div className="flex flex-wrap gap-2 pt-1">
+                                {roles.map((role) => (
+                                    <Badge
+                                        key={role}
+                                        variant="secondary"
+                                        className="capitalize"
+                                    >
+                                        {t(role)}
+                                    </Badge>
+                                ))}
+                                <Badge
+                                    variant="outline"
+                                    className={
+                                        isVerified
+                                            ? "border-success/30 bg-success/10 text-success"
+                                            : "border-warning/30 bg-warning/10 text-warning-foreground dark:text-warning"
+                                    }
+                                >
+                                    {isVerified ? (
+                                        <CheckCircle2 aria-hidden="true" />
+                                    ) : (
+                                        <CircleAlert aria-hidden="true" />
+                                    )}
+                                    {t(isVerified ? "Verified" : "Not verified")}
+                                </Badge>
+                            </div>
                         </div>
                     </div>
-                </div>
-            </CardHeader>
+                </CardHeader>
 
-            {avatarNotice && (
-                <p
-                    role={avatarNotice.type === "error" ? "alert" : "status"}
-                    className={`mx-6 mb-2 rounded-md px-3 py-2 text-sm ${
-                        avatarNotice.type === "success"
-                            ? "bg-success/10 text-success"
-                            : "bg-destructive/10 text-destructive"
-                    }`}
-                >
-                    {t(avatarNotice.text)}
-                </p>
-            )}
+                <CardContent className="space-y-1 px-5 pb-5 sm:px-6">
+                    <NoticeAlert notice={avatarNotice} />
+                    <NoticeAlert notice={verifiedNotice} />
+                    <Separator className="my-2" />
+                    <InfoRow icon={Mail} label={t("Email address")}>
+                        {user.email}
+                    </InfoRow>
+                    <InfoRow icon={KeyRound} label={t("Sign-in method")}>
+                        {signInMethod}
+                    </InfoRow>
+                    <InfoRow icon={ShieldCheck} label={t("Email status")}>
+                        {isVerified
+                            ? t("Verified on :date", {
+                                  date: formatDate(user.email_verified_at),
+                              })
+                            : t("Your email is not verified yet. Verify it to place orders.")}
+                    </InfoRow>
+                    <InfoRow icon={CalendarDays} label={t("Member since")}>
+                        {formatDate(user.created_at)}
+                    </InfoRow>
+                </CardContent>
+            </Card>
 
-            <CardContent className="divide-y divide-border">
-                <div className="flex flex-col gap-2 border-b border-border py-4 sm:flex-row sm:items-center sm:justify-between">
-                    <Label htmlFor="profile-language" className="font-medium">
+            <Card className="w-full min-w-0 border-border shadow-soft">
+                <CardHeader className="space-y-1.5 px-5 pt-5 sm:px-6">
+                    <CardTitle className="text-h4 font-semibold">
                         {t("Language")}
-                    </Label>
-                    <div
-                        role="group"
-                        aria-labelledby="profile-language"
-                        className="inline-flex w-full rounded-md border border-input p-1 sm:w-auto"
-                    >
-                        <Label
-                            id="profile-language"
-                            className="sr-only"
-                        >
-                            {t("Language")}
+                    </CardTitle>
+                    <CardDescription className="text-small leading-body">
+                        {t("Choose the language used across the app.")}
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="px-5 pb-5 sm:px-6">
+                    <div className="max-w-xs space-y-2">
+                        <Label htmlFor="profile-language">
+                            {t("Select language")}
                         </Label>
-                        {[
-                            { value: "en", label: t("English") },
-                            { value: "bn", label: t("Bengali") },
-                        ].map(({ value, label }) => (
-                            <Button
-                                key={value}
-                                type="button"
-                                variant={language === value ? "cta" : "ghost"}
-                                aria-pressed={language === value}
-                                onClick={() => setLanguage(value)}
-                                className="flex-1 sm:flex-none"
+                        <Select value={language} onValueChange={setLanguage}>
+                            <SelectTrigger
+                                id="profile-language"
+                                className="w-full"
                             >
-                                {label}
-                            </Button>
-                        ))}
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="en">
+                                    {t("English")}
+                                </SelectItem>
+                                <SelectItem value="bn">
+                                    {t("Bengali")}
+                                </SelectItem>
+                            </SelectContent>
+                        </Select>
                     </div>
-                </div>
-                {verifiedParam === "1" && (
-                    <p className="mb-2 rounded-md bg-success/10 px-3 py-2 text-sm text-success">
-                        {t("Your email has been verified.")}
-                    </p>
-                )}
-                {verifiedParam === "invalid" && (
-                    <p className="mb-2 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                        {t("That verification link is invalid or has expired.")}
-                    </p>
-                )}
+                </CardContent>
+            </Card>
 
-                <InfoRow icon={Mail} label={t("Email address")}>
-                    {user.email}
-                </InfoRow>
-
-                <InfoRow icon={KeyRound} label={t("Sign-in method")}>
-                    {signInMethod}
-                </InfoRow>
-
-                <InfoRow icon={ShieldCheck} label={t("Email status")}>
-                    {isVerified
-                        ? t("Verified on :date", {
-                              date: formatDate(user.email_verified_at),
-                          })
-                        : t("Your email is not verified yet. Verify it to place orders.")}
-                </InfoRow>
-
-                <InfoRow icon={CalendarDays} label={t("Member since")}>
-                    {formatDate(user.created_at)}
-                </InfoRow>
-
-                {!roles.includes("admin") && (
-                    <section className="space-y-4 border-t border-border py-5">
-                        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                            <div>
-                                <h2 className="text-lg font-semibold">
+            {!roles.includes("admin") && (
+                <Card className="w-full min-w-0 border-border shadow-soft">
+                    <CardHeader className="px-5 pt-5 sm:px-6">
+                        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                            <div className="min-w-0 space-y-1.5">
+                                <CardTitle className="text-h4 font-semibold">
                                     {t("Your recent orders")}
-                                </h2>
-                                <p className="mt-1 text-sm text-muted-foreground">
+                                </CardTitle>
+                                <CardDescription className="text-small leading-body">
                                     {t("Check the latest status of your orders.")}
-                                </p>
+                                </CardDescription>
                             </div>
                             <Button asChild variant="outline" size="sm">
                                 <Link to="/orders">{t("View all orders")}</Link>
                             </Button>
                         </div>
-
-                        {ordersError && (
-                            <p
-                                role="alert"
-                                className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
-                            >
-                                {t(ordersError)}
-                            </p>
-                        )}
+                    </CardHeader>
+                    <CardContent className="px-5 pb-5 sm:px-6">
+                        <NoticeAlert
+                            notice={
+                                ordersError
+                                    ? { type: "error", text: ordersError }
+                                    : null
+                            }
+                        />
                         {ordersLoading ? (
-                            <p className="text-sm text-muted-foreground" role="status">
-                                {t("Loading your orders...")}
-                            </p>
+                            <div
+                                className="space-y-3"
+                                role="status"
+                                aria-label={t("Loading your orders...")}
+                            >
+                                <Skeleton className="h-16 w-full rounded-lg" />
+                                <Skeleton className="h-16 w-full rounded-lg" />
+                            </div>
                         ) : recentOrders.length ? (
                             <div className="space-y-3">
                                 {recentOrders.slice(0, 3).map((order) => (
                                     <article
                                         key={order.id}
-                                        className="flex flex-col gap-3 rounded-lg border border-border p-3 sm:flex-row sm:items-center sm:justify-between"
+                                        className="flex min-w-0 flex-col gap-3 rounded-lg border border-border p-3 sm:flex-row sm:items-center sm:justify-between"
                                     >
                                         <div className="flex min-w-0 items-start gap-3">
                                             <Package
                                                 className="mt-0.5 size-5 shrink-0 text-primary"
                                                 aria-hidden="true"
                                             />
-                                            <div className="min-w-0">
-                                                <p className="break-all text-sm font-medium">
+                                            <div className="min-w-0 space-y-1">
+                                                <p
+                                                    className="truncate text-small font-medium"
+                                                    title={t("Order :number", {
+                                                        number: order.order_number,
+                                                    })}
+                                                >
                                                     {t("Order :number", {
                                                         number: order.order_number,
                                                     })}
                                                 </p>
-                                                <p className="mt-1 text-sm text-muted-foreground">
-                                                    {t("Order status:")}{" "}
-                                                    {t(
-                                                        order.status
-                                                            .replaceAll("_", " ")
-                                                            .replace(/\b\w/g, (letter) =>
-                                                                letter.toUpperCase(),
-                                                            ),
+                                                <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-small text-muted-foreground">
+                                                    <span className="truncate">
+                                                        {t("Order status:")}{" "}
+                                                        {t(titleCase(order.status))}
+                                                    </span>
+                                                    {order.total_amount != null && (
+                                                        <PriceDisplay
+                                                            price={order.total_amount}
+                                                            size="sm"
+                                                        />
                                                     )}
-                                                </p>
+                                                </div>
                                             </div>
                                         </div>
-                                        <Button asChild size="sm" className="w-full sm:w-auto">
+                                        <Button
+                                            asChild
+                                            variant="outline"
+                                            size="sm"
+                                            className="w-full shrink-0 sm:w-auto"
+                                        >
                                             <Link to={`/orders/${order.id}/track`}>
                                                 {t("Track your order")}
                                             </Link>
@@ -617,81 +690,85 @@ export default function Profile() {
                                 ))}
                             </div>
                         ) : (
-                            <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
-                                {t("You have no orders yet.")}
-                            </p>
+                            <EmptyState
+                                icon={Package}
+                                title={t("You have no orders yet.")}
+                                className="py-8"
+                            />
                         )}
-                    </section>
-                )}
+                    </CardContent>
+                </Card>
+            )}
 
-                <section className="space-y-6 border-t border-border pt-6">
-                    <div>
-                        <h2 className="text-lg font-semibold">
-                            {t("Account settings")}
-                        </h2>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            {t("Email and password changes require a verification code.")}
-                        </p>
-                    </div>
+            <Card className="w-full min-w-0 border-border shadow-soft">
+                <CardHeader className="space-y-1.5 px-5 pt-5 sm:px-6">
+                    <CardTitle className="text-h4 font-semibold">
+                        {t("Account settings")}
+                    </CardTitle>
+                    <CardDescription className="text-small leading-body">
+                        {t("Email and password changes require a verification code.")}
+                    </CardDescription>
+                </CardHeader>
 
-                    {accountNotice && (
-                        <p
-                            role={accountNotice.type === "error" ? "alert" : "status"}
-                            className={
-                                accountNotice.type === "success"
-                                    ? "rounded-md bg-success/10 px-3 py-2 text-sm text-success"
-                                    : "rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"
-                            }
-                        >
-                            {t(accountNotice.text, {
-                                email: accountNotice.email ?? "",
-                            })}
-                        </p>
-                    )}
+                <CardContent className="space-y-6 px-5 pb-6 sm:px-6">
+                    <NoticeAlert notice={accountNotice} />
 
                     <form className="space-y-3" onSubmit={handleSaveName}>
-                        <h3 className="font-medium">{t("Name")}</h3>
-                        <Label htmlFor="profile-name">{t("Your name")}</Label>
-                        <Input
-                            id="profile-name"
-                            autoComplete="name"
-                            value={name ?? user.name}
-                            onChange={(event) => setName(event.target.value)}
-                            required
-                            maxLength={255}
-                        />
+                        <h3 className="text-h4 font-semibold">{t("Name")}</h3>
+                        <div className="space-y-2">
+                            <Label htmlFor="profile-name">
+                                {t("Your name")}
+                            </Label>
+                            <Input
+                                id="profile-name"
+                                autoComplete="name"
+                                value={name ?? user.name}
+                                onChange={(event) => setName(event.target.value)}
+                                required
+                                maxLength={255}
+                            />
+                        </div>
                         <Button
                             type="submit"
+                            variant="cta"
                             disabled={saving || (name ?? user.name) === user.name}
                         >
                             {t("Save name")}
                         </Button>
                     </form>
 
+                    <Separator />
+
                     <form
-                        className="space-y-3 border-t border-border pt-5"
+                        className="space-y-3"
                         onSubmit={
                             emailCodePending
                                 ? handleVerifyEmailChange
                                 : handleRequestEmailChange
                         }
                     >
-                        <h3 className="font-medium">{t("Email address")}</h3>
+                        <h3 className="text-h4 font-semibold">
+                            {t("Email address")}
+                        </h3>
                         {!emailCodePending ? (
                             <>
-                                <Label htmlFor="profile-email">{t("New email")}</Label>
-                                <Input
-                                    id="profile-email"
-                                    type="email"
-                                    autoComplete="email"
-                                    value={email ?? user.email}
-                                    onChange={(event) =>
-                                        setEmail(event.target.value)
-                                    }
-                                    required
-                                />
+                                <div className="space-y-2">
+                                    <Label htmlFor="profile-email">
+                                        {t("New email")}
+                                    </Label>
+                                    <Input
+                                        id="profile-email"
+                                        type="email"
+                                        autoComplete="email"
+                                        value={email ?? user.email}
+                                        onChange={(event) =>
+                                            setEmail(event.target.value)
+                                        }
+                                        required
+                                    />
+                                </div>
                                 {!user.provider && (
-                                    <>
+                                    <div className="space-y-2">
                                         <Label htmlFor="email-current-password">
                                             {t("Current password")}
                                         </Label>
@@ -707,10 +784,11 @@ export default function Profile() {
                                             }
                                             required
                                         />
-                                    </>
+                                    </div>
                                 )}
                                 <Button
                                     type="submit"
+                                    variant="cta"
                                     disabled={
                                         saving ||
                                         (email ?? user.email) === user.email
@@ -721,59 +799,72 @@ export default function Profile() {
                             </>
                         ) : (
                             <>
-                                <p className="text-sm text-muted-foreground">
+                                <p className="text-small leading-body text-muted-foreground">
                                     {t("Enter the code sent to :email.", {
                                         email: email ?? user.email,
                                     })}
                                 </p>
-                                <Label htmlFor="email-verification-code">
-                                    {t("Verification code")}
-                                </Label>
-                                <Input
-                                    id="email-verification-code"
-                                    autoComplete="one-time-code"
-                                    value={emailCode}
-                                    onChange={(event) =>
-                                        setEmailCode(
-                                            event.target.value
-                                                .toUpperCase()
-                                                .slice(0, 6),
-                                        )
-                                    }
-                                    required
-                                    minLength={6}
-                                    maxLength={6}
-                                />
-                                <Button type="submit" variant="cta" disabled={saving}>
-                                    {t("Verify new email")}
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    disabled={saving}
-                                    onClick={() =>
-                                        handleResendChangeCode("email")
-                                    }
-                                >
-                                    {t("Resend code")}
-                                </Button>
+                                <div className="space-y-2">
+                                    <Label htmlFor="email-verification-code">
+                                        {t("Verification code")}
+                                    </Label>
+                                    <Input
+                                        id="email-verification-code"
+                                        className="tracking-[0.2em] uppercase"
+                                        autoComplete="one-time-code"
+                                        value={emailCode}
+                                        onChange={(event) =>
+                                            setEmailCode(
+                                                event.target.value
+                                                    .toUpperCase()
+                                                    .slice(0, 6),
+                                            )
+                                        }
+                                        required
+                                        minLength={6}
+                                        maxLength={6}
+                                    />
+                                </div>
+                                <div className="flex flex-wrap gap-2">
+                                    <Button
+                                        type="submit"
+                                        variant="cta"
+                                        disabled={saving}
+                                    >
+                                        {t("Verify new email")}
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        disabled={saving}
+                                        onClick={() =>
+                                            handleResendChangeCode("email")
+                                        }
+                                    >
+                                        {t("Resend code")}
+                                    </Button>
+                                </div>
                             </>
                         )}
                     </form>
 
+                    <Separator />
+
                     <form
-                        className="space-y-3 border-t border-border pt-5"
+                        className="space-y-3"
                         onSubmit={
                             passwordCodePending
                                 ? handleVerifyPasswordChange
                                 : handleRequestPasswordChange
                         }
                     >
-                        <h3 className="font-medium">{t("Password")}</h3>
+                        <h3 className="text-h4 font-semibold">
+                            {t("Password")}
+                        </h3>
                         {!passwordCodePending ? (
                             <>
                                 {!user.provider && (
-                                    <>
+                                    <div className="space-y-2">
                                         <Label htmlFor="password-current">
                                             {t("Current password")}
                                         </Label>
@@ -789,129 +880,144 @@ export default function Profile() {
                                             }
                                             required
                                         />
-                                    </>
+                                    </div>
                                 )}
-                                <Label htmlFor="new-password">
-                                    {t("New password")}
-                                </Label>
-                                <Input
-                                    id="new-password"
-                                    type="password"
-                                    autoComplete="new-password"
-                                    value={newPassword}
-                                    onChange={(event) =>
-                                        setNewPassword(event.target.value)
-                                    }
-                                    required
-                                    minLength={8}
-                                />
-                                <Label htmlFor="confirm-new-password">
-                                    {t("Confirm new password")}
-                                </Label>
-                                <Input
-                                    id="confirm-new-password"
-                                    type="password"
-                                    autoComplete="new-password"
-                                    value={passwordConfirmation}
-                                    onChange={(event) =>
-                                        setPasswordConfirmation(
-                                            event.target.value,
-                                        )
-                                    }
-                                    required
-                                    minLength={8}
-                                />
-                                <Button type="submit" variant="cta" disabled={saving}>
+                                <div className="space-y-2">
+                                    <Label htmlFor="new-password">
+                                        {t("New password")}
+                                    </Label>
+                                    <Input
+                                        id="new-password"
+                                        type="password"
+                                        autoComplete="new-password"
+                                        value={newPassword}
+                                        onChange={(event) =>
+                                            setNewPassword(event.target.value)
+                                        }
+                                        required
+                                        minLength={8}
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="confirm-new-password">
+                                        {t("Confirm new password")}
+                                    </Label>
+                                    <Input
+                                        id="confirm-new-password"
+                                        type="password"
+                                        autoComplete="new-password"
+                                        value={passwordConfirmation}
+                                        onChange={(event) =>
+                                            setPasswordConfirmation(
+                                                event.target.value,
+                                            )
+                                        }
+                                        required
+                                        minLength={8}
+                                    />
+                                </div>
+                                <Button
+                                    type="submit"
+                                    variant="cta"
+                                    disabled={saving}
+                                >
                                     {t("Send verification code")}
                                 </Button>
                             </>
                         ) : (
                             <>
-                                <p className="text-sm text-muted-foreground">
+                                <p className="text-small leading-body text-muted-foreground">
                                     {t("Enter the code sent to :email.", {
                                         email: user.email,
                                     })}
                                 </p>
-                                <Label htmlFor="password-verification-code">
-                                    {t("Verification code")}
-                                </Label>
-                                <Input
-                                    id="password-verification-code"
-                                    autoComplete="one-time-code"
-                                    value={passwordCode}
-                                    onChange={(event) =>
-                                        setPasswordCode(
-                                            event.target.value
-                                                .toUpperCase()
-                                                .slice(0, 6),
-                                        )
-                                    }
-                                    required
-                                    minLength={6}
-                                    maxLength={6}
-                                />
-                                <Button type="submit" variant="cta" disabled={saving}>
-                                    {t("Verify and change password")}
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    disabled={saving}
-                                    onClick={() =>
-                                        handleResendChangeCode("password")
-                                    }
-                                >
-                                    {t("Resend code")}
-                                </Button>
+                                <div className="space-y-2">
+                                    <Label htmlFor="password-verification-code">
+                                        {t("Verification code")}
+                                    </Label>
+                                    <Input
+                                        id="password-verification-code"
+                                        className="tracking-[0.2em] uppercase"
+                                        autoComplete="one-time-code"
+                                        value={passwordCode}
+                                        onChange={(event) =>
+                                            setPasswordCode(
+                                                event.target.value
+                                                    .toUpperCase()
+                                                    .slice(0, 6),
+                                            )
+                                        }
+                                        required
+                                        minLength={6}
+                                        maxLength={6}
+                                    />
+                                </div>
+                                <div className="flex flex-wrap gap-2">
+                                    <Button
+                                        type="submit"
+                                        variant="cta"
+                                        disabled={saving}
+                                    >
+                                        {t("Verify and change password")}
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        disabled={saving}
+                                        onClick={() =>
+                                            handleResendChangeCode("password")
+                                        }
+                                    >
+                                        {t("Resend code")}
+                                    </Button>
+                                </div>
                             </>
                         )}
                     </form>
-                </section>
+                </CardContent>
+            </Card>
 
-                {!isVerified && (
-                    <div className="space-y-3 py-4">
-                        {notice && (
-                            <p
-                                className={
-                                    notice.type === "success"
-                                        ? "rounded-md bg-success/10 px-3 py-2 text-sm text-success"
-                                        : "rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"
-                                }
-                            >
-                                {t(notice.text)}
-                            </p>
-                        )}
+            {!isVerified && (
+                <Card className="w-full min-w-0 border-warning/30 shadow-soft">
+                    <CardHeader className="space-y-1.5 px-5 pt-5 sm:px-6">
+                        <CardTitle className="text-h4 font-semibold">
+                            {t("Email verification")}
+                        </CardTitle>
+                        <CardDescription className="text-small leading-body">
+                            {t("Your email is not verified yet. Verify it to place orders.")}
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-3 px-5 pb-5 sm:px-6">
+                        <NoticeAlert notice={notice} />
                         <Button
+                            type="button"
+                            variant="cta"
                             className="w-full whitespace-normal text-center sm:w-auto"
+                            loading={sending}
                             onClick={handleResendVerification}
-                            disabled={sending}
                         >
-                            {sending && (
-                                <LoaderCircle className="animate-spin" />
-                            )}
                             {t("Resend verification email")}
                         </Button>
-                    </div>
-                )}
-            </CardContent>
+                    </CardContent>
+                </Card>
+            )}
 
-            <CardFooter className="flex flex-col items-stretch gap-3 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
-                <Button
-                    asChild
-                    variant="outline"
-                    className="w-full gap-2 px-4 sm:w-auto"
-                >
-                    <Link to="/products">{t("Continue shopping")}</Link>
-                </Button>
-                <Button
-                    className="w-full cursor-pointer sm:w-auto"
-                    variant="outline"
-                    onClick={handleLogout}
-                >
-                    <LogOut />
-                    {t("Logout")}
-                </Button>
-            </CardFooter>
-        </Card>
+            <Card className="w-full min-w-0 border-border shadow-soft">
+                <CardFooter className="flex flex-col items-stretch gap-3 px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
+                    <Button asChild variant="outline" className="w-full sm:w-auto">
+                        <Link to="/products">{t("Continue shopping")}</Link>
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full sm:w-auto"
+                        onClick={handleLogout}
+                    >
+                        <LogOut aria-hidden="true" />
+                        {t("Logout")}
+                    </Button>
+                </CardFooter>
+            </Card>
+        </section>
     );
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCartStore } from "@/store/useCartStore";
@@ -16,15 +16,22 @@ export default function AddToCartButton({
                 ?.quantity ?? 0,
     );
     const [added, setAdded] = useState(false);
+    const resetTimerRef = useRef(null);
     const stock = Number(product.stock) || 0;
     const unavailable = stock <= 0;
     const limitReached = quantityInCart >= stock;
+
+    useEffect(
+        () => () => window.clearTimeout(resetTimerRef.current),
+        [],
+    );
 
     const handleAdd = () => {
         if (unavailable || limitReached) return;
         addItem(product);
         setAdded(true);
-        window.setTimeout(() => setAdded(false), 1200);
+        window.clearTimeout(resetTimerRef.current);
+        resetTimerRef.current = window.setTimeout(() => setAdded(false), 1200);
     };
 
     return (
@@ -36,18 +43,24 @@ export default function AddToCartButton({
             onClick={handleAdd}
             disabled={unavailable || limitReached}
         >
-            {unavailable ? (
-                t("Out of stock")
-            ) : limitReached ? (
-                t("Stock limit reached")
-            ) : added ? (
-                <Check aria-hidden="true" />
-            ) : (
-                <ShoppingCart aria-hidden="true" />
-            )}
-            {!unavailable &&
-                !limitReached &&
-                t(added ? "Added to cart" : "Add to Cart")}
+            <span aria-live="polite" aria-atomic="true" className="inline-flex min-w-0 items-center gap-2">
+                {unavailable ? (
+                    t("Out of stock")
+                ) : limitReached ? (
+                    t("Stock limit reached")
+                ) : (
+                    <>
+                        {added ? (
+                            <Check aria-hidden="true" />
+                        ) : (
+                            <ShoppingCart aria-hidden="true" />
+                        )}
+                        <span className="truncate">
+                            {t(added ? "Added to cart" : "Add to Cart")}
+                        </span>
+                    </>
+                )}
+            </span>
         </Button>
     );
 }

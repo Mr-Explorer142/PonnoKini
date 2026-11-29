@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
     ArrowLeft,
+    Check,
     MessageCircleQuestion,
     PackageOpen,
     Send,
@@ -10,33 +11,232 @@ import {
     Star,
 } from "lucide-react";
 import ProductCard from "@/components/ProductCard";
-import AddToCartButton from "@/components/AddToCartButton";
+import EmptyState from "@/components/EmptyState";
+import ErrorState from "@/components/ErrorState";
+import PriceDisplay from "@/components/PriceDisplay";
+import QuantityStepper from "@/components/QuantityStepper";
+import RatingStars from "@/components/RatingStars";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
 import api from "@/api/axios";
-import { getIntlLocale, t } from "@/i18n";
+import { t } from "@/i18n";
 import { useAuthStore } from "@/store/useAuthStore";
+import { useCartStore } from "@/store/useCartStore";
 
-const formatPrice = (price) =>
-    `৳${new Intl.NumberFormat(getIntlLocale()).format(Number(price) || 0)}`;
+function getProductImages(product) {
+    const source = Array.isArray(product.images)
+        ? product.images
+        : Array.isArray(product.image_urls)
+            ? product.image_urls
+            : null;
 
-function ProductImage({ product }) {
+    const images = source
+        ? source
+              .map((image) =>
+                  typeof image === "string" ? image : image?.url,
+              )
+              .filter(Boolean)
+        : [];
+
+    if (images.length === 0 && product.image_url) images.push(product.image_url);
+    return images;
+}
+
+function formatSpecValue(value) {
+    if (value === null || value === undefined) return "";
+    return typeof value === "object" ? JSON.stringify(value) : String(value);
+}
+
+function getProductSpecs(product) {
+    const source = product.specifications ?? product.specs;
+    if (Array.isArray(source)) {
+        return source
+            .filter((spec) => spec && (spec.label || spec.name))
+            .map((spec) => ({
+                label: spec.label ?? spec.name,
+                value: formatSpecValue(spec.value),
+            }));
+    }
+    if (source && typeof source === "object") {
+        return Object.entries(source).map(([label, value]) => ({
+            label,
+            value: formatSpecValue(value),
+        }));
+    }
+    return [];
+}
+
+function ProductImageFrame({ src, alt, className, ...props }) {
     const [imageFailed, setImageFailed] = useState(false);
 
     return (
-        <div className="flex aspect-square items-center justify-center overflow-hidden rounded-2xl border border-border bg-secondary/50">
-            {product.image_url && !imageFailed ? (
+        <div
+            className={`flex items-center justify-center overflow-hidden bg-muted ${className ?? ""}`}
+        >
+            {src && !imageFailed ? (
                 <img
-                    src={product.image_url}
-                    alt={product.name}
+                    src={src}
+                    alt={alt}
                     className="size-full object-cover"
                     onError={() => setImageFailed(true)}
+                    {...props}
                 />
             ) : (
                 <PackageOpen
-                    className="size-20 text-muted-foreground/40"
+                    className="size-16 text-muted-foreground/40"
                     aria-hidden="true"
                 />
             )}
+        </div>
+    );
+}
+
+function ProductGallery({ product }) {
+    const images = getProductImages(product);
+    const [activeIndex, setActiveIndex] = useState(0);
+    const hasMultipleImages = images.length > 1;
+    const activeImage = images[Math.min(activeIndex, images.length - 1)];
+
+    return (
+        <div className="min-w-0">
+            <ProductImageFrame
+                src={activeImage}
+                alt={product.name}
+                className="aspect-square w-full rounded-2xl border border-border"
+            />
+            {hasMultipleImages && (
+                <div
+                    role="group"
+                    aria-label={t("Product images")}
+                    className="mt-3 flex gap-2 overflow-x-auto pb-1"
+                >
+                    {images.map((image, index) => (
+                        <button
+                            key={`${image}-${index}`}
+                            type="button"
+                            aria-label={t("Show product :number", {
+                                number: index + 1,
+                            })}
+                            aria-pressed={index === activeIndex}
+                            onClick={() => setActiveIndex(index)}
+                            className={`size-16 shrink-0 cursor-pointer overflow-hidden rounded-lg border-2 transition-colors focus-visible:ring-3 focus-visible:ring-cta/30 ${
+                                index === activeIndex
+                                    ? "border-cta"
+                                    : "border-border hover:border-accent"
+                            }`}
+                        >
+                            <ProductImageFrame src={image} alt="" className="size-full" />
+                        </button>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+}
+
+function AddToCartControl({ product, quantity, size = "lg", className }) {
+    const addItem = useCartStore((state) => state.addItem);
+    const quantityInCart = useCartStore(
+        (state) =>
+            state.items.find((item) => item.product.id === product.id)?.quantity ??
+            0,
+    );
+    const [added, setAdded] = useState(false);
+    const resetTimerRef = useRef(null);
+    const stock = Number(product.stock) || 0;
+    const unavailable = stock <= 0;
+    const limitReached = !unavailable && quantityInCart >= stock;
+    const amount = Math.max(1, Math.min(quantity, stock - quantityInCart));
+
+    useEffect(() => () => window.clearTimeout(resetTimerRef.current), []);
+
+    const handleAdd = () => {
+        if (unavailable || limitReached) return;
+        for (let index = 0; index < amount; index += 1) addItem(product);
+        setAdded(true);
+        window.clearTimeout(resetTimerRef.current);
+        resetTimerRef.current = window.setTimeout(() => setAdded(false), 1200);
+    };
+
+    return (
+        <Button
+            type="button"
+            variant="cta"
+            size={size}
+            className={className}
+            onClick={handleAdd}
+            disabled={unavailable || limitReached}
+        >
+            <span
+                aria-live="polite"
+                aria-atomic="true"
+                className="inline-flex min-w-0 items-center gap-2"
+            >
+                {unavailable ? (
+                    t("Out of stock")
+                ) : limitReached ? (
+                    t("Stock limit reached")
+                ) : (
+                    <>
+                        {added ? (
+                            <Check aria-hidden="true" />
+                        ) : (
+                            <ShoppingBag aria-hidden="true" />
+                        )}
+                        <span className="truncate">
+                            {t(added ? "Added to cart" : "Add to Cart")}
+                        </span>
+                    </>
+                )}
+            </span>
+        </Button>
+    );
+}
+
+function ReviewList({ reviews }) {
+    if (!reviews.length) {
+        return (
+            <EmptyState
+                icon={Star}
+                title={t("No reviews yet. Be the first to share your experience.")}
+            />
+        );
+    }
+
+    return (
+        <div className="space-y-3">
+            {reviews.map((review) => (
+                <article
+                    key={review.id}
+                    className="min-w-0 rounded-xl border border-border bg-card p-5"
+                >
+                    <div className="flex min-w-0 items-center justify-between gap-3">
+                        <p className="truncate font-semibold">{review.user}</p>
+                        <time className="shrink-0 text-xs text-muted-foreground">
+                            {review.created_at}
+                        </time>
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <RatingStars value={review.rating} showValue={false} />
+                        <span
+                            className="text-small text-muted-foreground"
+                            aria-label={t("out of :count stars", {
+                                count: review.rating,
+                            })}
+                        >
+                            {review.rating}/5
+                        </span>
+                    </div>
+                    {review.comment && (
+                        <p className="mt-3 whitespace-pre-wrap text-sm text-muted-foreground">
+                            {review.comment}
+                        </p>
+                    )}
+                </article>
+            ))}
         </div>
     );
 }
@@ -48,6 +248,7 @@ export default function ProductDetail() {
     const [rating, setRating] = useState("5");
     const [reviewComment, setReviewComment] = useState("");
     const [questionText, setQuestionText] = useState("");
+    const [quantityState, setQuantityState] = useState({ id, value: 1 });
     const [reviewSubmitting, setReviewSubmitting] = useState(false);
     const [questionSubmitting, setQuestionSubmitting] = useState(false);
     const [reviewError, setReviewError] = useState("");
@@ -120,19 +321,35 @@ export default function ProductDetail() {
         return () => controller.abort();
     }, [id]);
 
+    if (quantityState.id !== id) {
+        setQuantityState({ id, value: 1 });
+    }
+    const quantity = quantityState.id === id ? quantityState.value : 1;
+    const setQuantity = (value) =>
+        setQuantityState({
+            id,
+            value: Math.min(99, Math.max(1, Number(value) || 1)),
+        });
+
     const productState = productResult?.id === id ? productResult : null;
     const recommendationState =
         recommendationResult?.id === id ? recommendationResult : null;
     const loading = !productState;
     const product = productState?.product;
     const error = productState?.error;
-    const recommendationsLoading = Boolean(
-        product && !recommendationState,
-    );
+    const recommendationsLoading = Boolean(product && !recommendationState);
     const recommendations = recommendationState?.recommendations ?? [];
     const recommendationsError = recommendationState?.error;
     const reviews = product?.reviews ?? [];
     const questions = product?.questions ?? [];
+    const specs = product ? getProductSpecs(product) : [];
+    const hasDescription = Boolean(product?.description?.trim());
+    const hasSpecs = specs.length > 0;
+    const hasReviews = reviews.length > 0;
+    const tabCount = [hasDescription, hasSpecs, hasReviews].filter(Boolean).length;
+    const inStock = Number(product?.stock) > 0;
+    const maxQuantity = Math.min(99, Math.max(1, Number(product?.stock) || 1));
+    const cartPrice = product?.discount_price ?? product?.price;
 
     const submitReview = async (event) => {
         event.preventDefault();
@@ -227,14 +444,15 @@ export default function ProductDetail() {
 
     if (loading) {
         return (
-            <div className="mx-auto max-w-5xl animate-pulse space-y-6">
-                <div className="h-5 w-32 rounded bg-secondary" />
-                <div className="grid gap-8 md:grid-cols-2">
-                    <div className="aspect-square rounded-2xl bg-secondary" />
+            <div className="mx-auto max-w-6xl space-y-6">
+                <Skeleton className="h-10 w-40" />
+                <div className="grid gap-8 lg:grid-cols-2">
+                    <Skeleton className="aspect-square w-full rounded-2xl" />
                     <div className="space-y-4 py-4">
-                        <div className="h-8 w-3/4 rounded bg-secondary" />
-                        <div className="h-6 w-1/3 rounded bg-secondary" />
-                        <div className="h-24 rounded bg-secondary" />
+                        <Skeleton className="h-8 w-3/4" />
+                        <Skeleton className="h-7 w-1/3" />
+                        <Skeleton className="h-24 w-full" />
+                        <Skeleton className="h-11 w-full" />
                     </div>
                 </div>
             </div>
@@ -243,120 +461,212 @@ export default function ProductDetail() {
 
     if (error || !product) {
         return (
-            <div className="mx-auto max-w-2xl py-16 text-center">
-                <h1 className="text-2xl font-bold">{t("Product unavailable")}</h1>
-                <p role="alert" className="mt-3 text-muted-foreground">
-                    {t(error || "This product could not be found.")}
-                </p>
-                <Button asChild className="mt-6 gap-2 px-4">
-                    <Link to="/products" className="inline-flex items-center gap-2">
-                        <ArrowLeft aria-hidden="true" />
-                        {t("Back to catalog")}
-                    </Link>
-                </Button>
-            </div>
+            <ErrorState
+                title={t("Product unavailable")}
+                description={t(error || "This product could not be found.")}
+                action={
+                    <Button asChild variant="cta" className="mt-5 gap-2 px-4">
+                        <Link to="/products" className="inline-flex items-center gap-2">
+                            <ArrowLeft aria-hidden="true" />
+                            {t("Back to catalog")}
+                        </Link>
+                    </Button>
+                }
+            />
         );
     }
 
+    const descriptionContent = hasDescription ? (
+        <p className="max-w-3xl leading-relaxed whitespace-pre-line text-muted-foreground">
+            {product.description}
+        </p>
+    ) : null;
+    const specsContent = hasSpecs ? (
+        <dl className="max-w-3xl divide-y divide-border rounded-xl border border-border">
+            {specs.map((spec, index) => (
+                <div
+                    key={`${spec.label}-${index}`}
+                    className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 p-3 text-sm"
+                >
+                    <dt className="min-w-0 shrink-0 font-medium">
+                        {spec.label}
+                    </dt>
+                    <dd className="min-w-0 break-words text-muted-foreground">
+                        {spec.value}
+                    </dd>
+                </div>
+            ))}
+        </dl>
+    ) : null;
+
     return (
-        <div className="space-y-14 pb-10">
-            <Link
-                to="/products"
-                className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-cta"
+        <div className="min-w-0 space-y-12 pb-24 md:space-y-14 md:pb-10">
+            <Button
+                asChild
+                variant="outline"
+                className="gap-2 px-4"
             >
-                <ArrowLeft className="size-4" aria-hidden="true" />
-                {t("Back to catalog")}
-            </Link>
+                <Link to="/products" className="inline-flex items-center gap-2">
+                    <ArrowLeft aria-hidden="true" />
+                    {t("Back to catalog")}
+                </Link>
+            </Button>
 
-            <section className="grid items-start gap-8 lg:grid-cols-2 lg:gap-12">
-                <ProductImage key={product.id} product={product} />
+            <section className="grid min-w-0 items-start gap-8 lg:grid-cols-2 lg:gap-12">
+                <ProductGallery key={product.id} product={product} />
 
-                <div className="flex flex-row flex-wrap items-center gap-3 lg:py-4">
+                <div className="min-w-0 space-y-4 lg:py-2">
                     {product.category?.name && (
-                        <p className="text-sm font-semibold tracking-wide text-cta uppercase">
+                        <Badge variant="secondary" className="max-w-full truncate">
                             {t(product.category.name)}
-                        </p>
+                        </Badge>
                     )}
-                    <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                    <h1 className="text-h2 font-bold tracking-tight break-words text-foreground sm:text-h1">
                         {product.name}
                     </h1>
-                    <div className="flex flex-wrap items-center gap-4">
-                        <p className="text-2xl font-bold text-foreground">
-                            {formatPrice(product.discount_price ?? product.price)}
-                        </p>
-                        {product.discount_price !== null &&
-                            product.discount_price !== undefined && (
-                                <p className="text-lg text-muted-foreground line-through">
-                                    {formatPrice(product.price)}
-                                </p>
-                            )}
+
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+                        <PriceDisplay
+                            price={cartPrice}
+                            oldPrice={product.price}
+                            size="lg"
+                        />
                         {Number(product.average_rating) > 0 && (
-                            <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
-                                <Star
-                                    className="size-4 fill-accent text-accent"
-                                    aria-hidden="true"
-                                />
-                                {Number(product.average_rating).toFixed(1)}
-                                {product.reviews?.length > 0 &&
-                                    ` (${t(":count reviews", {
-                                        count: product.reviews.length,
-                                    })})`}
-                            </span>
+                            <RatingStars
+                                value={product.average_rating}
+                                count={product.reviews?.length}
+                            />
                         )}
                     </div>
-                    <p className={`text-sm ${Number(product.stock) > 0 ? "text-muted-foreground" : "font-medium text-destructive"}`}>
-                        {Number(product.stock) > 0
+
+                    <Badge
+                        variant={inStock ? "secondary" : "destructive"}
+                        className="w-fit"
+                    >
+                        {inStock
                             ? t(":count in stock", { count: product.stock })
                             : t("Out of stock")}
-                    </p>
-                    <div className="border-t border-border pt-5">
-                        <h2 className="mb-2 text-lg font-semibold">
-                            {t("Product details")}
-                        </h2>
-                        <p className="leading-relaxed whitespace-pre-line text-muted-foreground">
-                            {product.description}
-                        </p>
+                    </Badge>
+
+                    <div className="space-y-2 border-t border-border pt-5">
+                        <p className="text-small font-medium">{t("Quantity")}</p>
+                        <QuantityStepper
+                            value={quantity}
+                            onChange={setQuantity}
+                            min={1}
+                            max={maxQuantity}
+                            disabled={!inStock}
+                        />
                     </div>
-                    <AddToCartButton product={product} size="lg" />
-                    <Button
-                        asChild
-                        size="lg"
-                        variant="outline"
-                        className="gap-2 px-4"
-                    >
-                        <Link
-                            to="/products"
-                            className="inline-flex items-center gap-2"
-                        >
-                            <ShoppingBag aria-hidden="true" />
-                            {t("Continue shopping")}
-                        </Link>
-                    </Button>
+
+                    <div className="flex min-w-0 flex-wrap gap-3">
+                        <AddToCartControl
+                            product={product}
+                            quantity={quantity}
+                            className="w-full sm:w-auto"
+                        />
+                        <Button asChild size="lg" variant="outline" className="gap-2 px-4">
+                            <Link
+                                to="/products"
+                                className="inline-flex items-center gap-2"
+                            >
+                                <ShoppingBag aria-hidden="true" />
+                                {t("Continue shopping")}
+                            </Link>
+                        </Button>
+                    </div>
                 </div>
             </section>
 
-            <section className="grid gap-8 lg:grid-cols-2">
-                <section aria-labelledby="reviews-heading" className="space-y-5">
-                    <div className="flex items-start gap-3">
+            {tabCount >= 2 ? (
+                <Tabs defaultValue={hasDescription ? "description" : hasSpecs ? "specs" : "reviews"}>
+                    <TabsList className="h-10! w-full! justify-start overflow-x-auto">
+                        {hasDescription && (
+                            <TabsTrigger value="description" className="min-h-10 px-3 data-[active]:text-cta">
+                                {t("Description")}
+                            </TabsTrigger>
+                        )}
+                        {hasSpecs && (
+                            <TabsTrigger value="specs" className="min-h-10 px-3 data-[active]:text-cta">
+                                {t("Specifications")}
+                            </TabsTrigger>
+                        )}
+                        {hasReviews && (
+                            <TabsTrigger value="reviews" className="min-h-10 px-3 data-[active]:text-cta">
+                                {t(":count reviews", { count: reviews.length })}
+                            </TabsTrigger>
+                        )}
+                    </TabsList>
+                    {hasDescription && (
+                        <TabsContent value="description" className="pt-5">
+                            {descriptionContent}
+                        </TabsContent>
+                    )}
+                    {hasSpecs && (
+                        <TabsContent value="specs" className="pt-5">
+                            {specsContent}
+                        </TabsContent>
+                    )}
+                    {hasReviews && (
+                        <TabsContent value="reviews" className="pt-5">
+                            <ReviewList reviews={reviews} />
+                        </TabsContent>
+                    )}
+                </Tabs>
+            ) : (
+                <div className="min-w-0 space-y-6">
+                    {hasDescription && (
+                        <section className="min-w-0 space-y-3 rounded-2xl border border-border bg-card p-5">
+                            <h2 className="text-h3 font-semibold">
+                                {t("Product details")}
+                            </h2>
+                            {descriptionContent}
+                        </section>
+                    )}
+                    {hasSpecs && (
+                        <section className="min-w-0 space-y-3 rounded-2xl border border-border bg-card p-5">
+                            <h2 className="text-h3 font-semibold">
+                                {t("Specifications")}
+                            </h2>
+                            {specsContent}
+                        </section>
+                    )}
+                    {hasReviews && <ReviewList reviews={reviews} />}
+                </div>
+            )}
+
+            <section className="grid min-w-0 gap-8 lg:grid-cols-2">
+                <section aria-labelledby="reviews-heading" className="min-w-0 space-y-5">
+                    <div className="flex min-w-0 items-start gap-3">
                         <Star
                             className="mt-1 size-5 shrink-0 fill-accent text-accent"
                             aria-hidden="true"
                         />
-                        <div>
-                            <h2 id="reviews-heading" className="text-2xl font-bold tracking-tight">
+                        <div className="min-w-0">
+                            <h2
+                                id="reviews-heading"
+                                className="text-h3 font-bold tracking-tight"
+                            >
                                 {t("Customer reviews")}
                             </h2>
-                            <p className="mt-1 text-sm text-muted-foreground">
+                            <p className="mt-1 text-small text-muted-foreground">
                                 {t(":count reviews", { count: reviews.length })}
                             </p>
                         </div>
                     </div>
 
                     {isAuthenticated ? user?.email_verified_at ? (
-                        <form onSubmit={submitReview} className="space-y-4 rounded-xl border border-border bg-card p-5">
-                            <h3 className="font-semibold">{t("Share your experience")}</h3>
+                        <form
+                            onSubmit={submitReview}
+                            className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-5"
+                        >
+                            <h3 className="font-semibold">
+                                {t("Share your experience")}
+                            </h3>
                             <fieldset className="space-y-2">
-                                <legend className="text-sm font-medium">{t("Your rating")}</legend>
+                                <legend className="text-small font-medium">
+                                    {t("Your rating")}
+                                </legend>
                                 <div className="flex items-center gap-1">
                                     {[1, 2, 3, 4, 5].map((value) => (
                                         <span key={value}>
@@ -367,12 +677,16 @@ export default function ProductDetail() {
                                                 name={`rating-${id}`}
                                                 value={value}
                                                 checked={Number(rating) === value}
-                                                onChange={(event) => setRating(event.target.value)}
-                                                aria-label={t(":count stars", { count: value })}
+                                                onChange={(event) =>
+                                                    setRating(event.target.value)
+                                                }
+                                                aria-label={t(":count stars", {
+                                                    count: value,
+                                                })}
                                             />
                                             <label
                                                 htmlFor={`rating-${id}-${value}`}
-                                                className="inline-flex cursor-pointer rounded-sm p-1 text-muted-foreground transition-colors hover:text-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring"
+                                                className="inline-flex min-h-10 cursor-pointer items-center rounded-sm p-1 text-muted-foreground transition-colors hover:text-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring"
                                             >
                                                 <Star
                                                     className={`size-7 ${Number(rating) >= value ? "fill-accent text-accent" : ""}`}
@@ -383,115 +697,147 @@ export default function ProductDetail() {
                                     ))}
                                 </div>
                             </fieldset>
-                            <label className="flex flex-col gap-2 text-sm font-medium">
+                            <label className="flex min-w-0 flex-col gap-2 text-small font-medium">
                                 {t("Review (optional)")}
-                                <textarea
+                                <Textarea
                                     maxLength={1000}
                                     rows={3}
                                     value={reviewComment}
-                                    onChange={(event) => setReviewComment(event.target.value)}
-                                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                                    onChange={(event) =>
+                                        setReviewComment(event.target.value)
+                                    }
                                 />
                             </label>
-                            {reviewError && <p role="alert" className="text-sm text-destructive">{reviewError}</p>}
-                            {reviewNotice && <p role="status" className="text-sm text-success">{reviewNotice}</p>}
-                            <Button type="submit" variant="cta" disabled={reviewSubmitting}>
+                            {reviewError && (
+                                <p role="alert" className="text-small text-destructive">
+                                    {reviewError}
+                                </p>
+                            )}
+                            {reviewNotice && (
+                                <p role="status" className="text-small text-success">
+                                    {reviewNotice}
+                                </p>
+                            )}
+                            <Button
+                                type="submit"
+                                variant="cta"
+                                loading={reviewSubmitting}
+                            >
                                 <Send aria-hidden="true" />
-                                {reviewSubmitting ? t("Submitting...") : t("Submit review")}
+                                {reviewSubmitting
+                                    ? t("Submitting...")
+                                    : t("Submit review")}
                             </Button>
                             <p className="text-xs text-muted-foreground">
                                 {t("Only customers who purchased this product can review it.")}
                             </p>
                         </form>
                     ) : (
-                        <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
+                        <p className="rounded-xl border border-border bg-card p-4 text-small text-muted-foreground">
                             {t("Verify your email before submitting a review or question.")}{" "}
-                            <Link className="font-medium text-cta hover:text-cta-hover underline" to="/verify-email">{t("Verify email")}</Link>
+                            <Link
+                                className="inline-flex min-h-10 items-center font-medium text-cta hover:text-cta-hover underline"
+                                to="/verify-email"
+                            >
+                                {t("Verify email")}
+                            </Link>
                         </p>
                     ) : (
-                        <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
-                            <Link className="font-medium text-cta hover:text-cta-hover underline" to="/login">{t("Log in")}</Link>
+                        <p className="rounded-xl border border-border bg-card p-4 text-small text-muted-foreground">
+                            <Link
+                                className="inline-flex min-h-10 items-center font-medium text-cta hover:text-cta-hover underline"
+                                to="/login"
+                            >
+                                {t("Log in")}
+                            </Link>
                             {" "}{t("to submit a review.")}
                         </p>
                     )}
-
-                    {reviews.length ? (
-                        <div className="space-y-3">
-                            {reviews.map((review) => (
-                                <article key={review.id} className="rounded-xl border border-border bg-card p-5">
-                                    <div className="flex items-center justify-between gap-3">
-                                        <p className="font-semibold">{review.user}</p>
-                                        <time className="text-xs text-muted-foreground">{review.created_at}</time>
-                                    </div>
-                                    <p className="mt-2 flex items-center gap-1 text-sm" aria-label={t("out of :count stars", { count: review.rating })}>
-                                        {Array.from({ length: 5 }, (_, index) => (
-                                            <Star
-                                                key={index}
-                                                className={`size-4 ${index < Number(review.rating) ? "fill-accent text-accent" : "text-border"}`}
-                                                aria-hidden="true"
-                                            />
-                                        ))}
-                                        <span className="ml-1">{review.rating}/5</span>
-                                    </p>
-                                    {review.comment && (
-                                        <p className="mt-3 whitespace-pre-wrap text-sm text-muted-foreground">
-                                            {review.comment}
-                                        </p>
-                                    )}
-                                </article>
-                            ))}
-                        </div>
-                    ) : (
-                        <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
+                    {!hasReviews && (
+                        <p className="rounded-xl border border-border bg-card p-4 text-small text-muted-foreground">
                             {t("No reviews yet. Be the first to share your experience.")}
                         </p>
                     )}
                 </section>
 
-                <section aria-labelledby="questions-heading" className="space-y-5">
-                    <div className="flex items-start gap-3">
+                <section
+                    aria-labelledby="questions-heading"
+                    className="min-w-0 space-y-5"
+                >
+                    <div className="flex min-w-0 items-start gap-3">
                         <MessageCircleQuestion
                             className="mt-1 size-5 shrink-0 text-primary"
                             aria-hidden="true"
                         />
-                        <div>
-                            <h2 id="questions-heading" className="text-2xl font-bold tracking-tight">
+                        <div className="min-w-0">
+                            <h2
+                                id="questions-heading"
+                                className="text-h3 font-bold tracking-tight"
+                            >
                                 {t("Questions & answers")}
                             </h2>
-                            <p className="mt-1 text-sm text-muted-foreground">
+                            <p className="mt-1 text-small text-muted-foreground">
                                 {t("Ask our team about this product.")}
                             </p>
                         </div>
                     </div>
 
                     {isAuthenticated ? user?.email_verified_at ? (
-                        <form onSubmit={submitQuestion} className="space-y-4 rounded-xl border border-border bg-card p-5">
-                            <label className="flex flex-col gap-2 text-sm font-medium">
+                        <form
+                            onSubmit={submitQuestion}
+                            className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-5"
+                        >
+                            <label className="flex min-w-0 flex-col gap-2 text-small font-medium">
                                 {t("Your question")}
-                                <textarea
+                                <Textarea
                                     required
                                     maxLength={1000}
                                     rows={3}
                                     value={questionText}
-                                    onChange={(event) => setQuestionText(event.target.value)}
-                                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                                    onChange={(event) =>
+                                        setQuestionText(event.target.value)
+                                    }
                                 />
                             </label>
-                            {questionError && <p role="alert" className="text-sm text-destructive">{questionError}</p>}
-                            {questionNotice && <p role="status" className="text-sm text-success">{questionNotice}</p>}
-                            <Button type="submit" variant="cta" disabled={questionSubmitting}>
+                            {questionError && (
+                                <p role="alert" className="text-small text-destructive">
+                                    {questionError}
+                                </p>
+                            )}
+                            {questionNotice && (
+                                <p role="status" className="text-small text-success">
+                                    {questionNotice}
+                                </p>
+                            )}
+                            <Button
+                                type="submit"
+                                variant="cta"
+                                loading={questionSubmitting}
+                            >
                                 <Send aria-hidden="true" />
-                                {questionSubmitting ? t("Sending...") : t("Send question")}
+                                {questionSubmitting
+                                    ? t("Sending...")
+                                    : t("Send question")}
                             </Button>
                         </form>
                     ) : (
-                        <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
+                        <p className="rounded-xl border border-border bg-card p-4 text-small text-muted-foreground">
                             {t("Verify your email before submitting a review or question.")}{" "}
-                            <Link className="font-medium text-cta hover:text-cta-hover underline" to="/verify-email">{t("Verify email")}</Link>
+                            <Link
+                                className="inline-flex min-h-10 items-center font-medium text-cta hover:text-cta-hover underline"
+                                to="/verify-email"
+                            >
+                                {t("Verify email")}
+                            </Link>
                         </p>
                     ) : (
-                        <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
-                            <Link className="font-medium text-cta hover:text-cta-hover underline" to="/login">{t("Log in")}</Link>
+                        <p className="rounded-xl border border-border bg-card p-4 text-small text-muted-foreground">
+                            <Link
+                                className="inline-flex min-h-10 items-center font-medium text-cta hover:text-cta-hover underline"
+                                to="/login"
+                            >
+                                {t("Log in")}
+                            </Link>
                             {" "}{t("to ask a question.")}
                         </p>
                     )}
@@ -499,52 +845,67 @@ export default function ProductDetail() {
                     {questions.length ? (
                         <div className="space-y-3">
                             {questions.map((question) => (
-                                <article key={question.id} className="space-y-3 rounded-xl border border-border bg-card p-5">
-                                    <div className="flex items-center justify-between gap-3">
-                                        <p className="font-semibold">{question.user}</p>
-                                        <time className="text-xs text-muted-foreground">{question.created_at}</time>
+                                <article
+                                    key={question.id}
+                                    className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-5"
+                                >
+                                    <div className="flex min-w-0 items-center justify-between gap-3">
+                                        <p className="truncate font-semibold">
+                                            {question.user}
+                                        </p>
+                                        <time className="shrink-0 text-xs text-muted-foreground">
+                                            {question.created_at}
+                                        </time>
                                     </div>
-                                    <p className="whitespace-pre-wrap text-sm">{question.question}</p>
+                                    <p className="whitespace-pre-wrap text-small">
+                                        {question.question}
+                                    </p>
                                     {question.answer ? (
-                                        <div className="rounded-lg bg-muted/50 p-4">
-                                            <p className="text-xs font-semibold uppercase tracking-wide text-cta">
+                                        <div className="min-w-0 rounded-lg bg-muted/50 p-4">
+                                            <p className="text-xs font-semibold tracking-wide text-cta uppercase">
                                                 {t("Answer from PonnoKini")}
                                             </p>
-                                            <p className="mt-2 whitespace-pre-wrap text-sm">{question.answer}</p>
+                                            <p className="mt-2 whitespace-pre-wrap text-small">
+                                                {question.answer}
+                                            </p>
                                             {question.answered_by && (
                                                 <p className="mt-2 text-xs text-muted-foreground">
-                                                    {t("Answered by :name", { name: question.answered_by })}
+                                                    {t("Answered by :name", {
+                                                        name: question.answered_by,
+                                                    })}
                                                 </p>
                                             )}
                                         </div>
                                     ) : (
-                                        <p className="text-sm text-muted-foreground">{t("Waiting for the team to answer.")}</p>
+                                        <p className="text-small text-muted-foreground">
+                                            {t("Waiting for the team to answer.")}
+                                        </p>
                                     )}
                                 </article>
                             ))}
                         </div>
                     ) : (
-                        <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
-                            {t("No questions yet. Ask the first question.")}
-                        </p>
+                        <EmptyState
+                            title={t("No questions yet. Ask the first question.")}
+                        />
                     )}
                 </section>
             </section>
 
-            <section aria-labelledby="recommendations-heading">
-                <div className="mb-6 flex items-start gap-3">
+            <section aria-labelledby="recommendations-heading" className="min-w-0">
+                <div className="mb-6 flex min-w-0 items-start gap-3">
                     <Sparkles
                         className="mt-1 size-5 shrink-0 text-primary"
                         aria-hidden="true"
                     />
-                    <div>
+                    <div className="min-w-0">
                         <h2
                             id="recommendations-heading"
-                            className="text-2xl font-bold tracking-tight"
+                            className="text-h3 font-bold tracking-tight"
                         >
                             {t("You might also like")}
                         </h2>
-                        <p className="mt-1 text-sm text-muted-foreground">
+                        <p className="mt-1 text-small text-muted-foreground">
                             {t("Relevant picks selected for this product.")}
                         </p>
                     </div>
@@ -552,19 +913,19 @@ export default function ProductDetail() {
                 {recommendationsLoading ? (
                     <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
                         {Array.from({ length: 4 }, (_, index) => (
-                            <div
+                            <Skeleton
                                 key={index}
-                                className="aspect-4/5 animate-pulse rounded-2xl bg-secondary"
+                                className="aspect-4/5 w-full rounded-2xl"
                             />
                         ))}
                     </div>
                 ) : recommendationsError ? (
-                    <p
-                        role="status"
-                        className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground"
-                    >
-                        {recommendationsError}
-                    </p>
+                    <div role="status">
+                        <EmptyState
+                            icon={PackageOpen}
+                            title={t(recommendationsError)}
+                        />
+                    </div>
                 ) : recommendations.length ? (
                     <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
                         {recommendations.map((recommendedProduct) => (
@@ -575,11 +936,30 @@ export default function ProductDetail() {
                         ))}
                     </div>
                 ) : (
-                    <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
-                        {t("There are no related products to show right now.")}
-                    </p>
+                    <EmptyState
+                        icon={PackageOpen}
+                        title={t("There are no related products to show right now.")}
+                    />
                 )}
             </section>
+
+            <div className="fixed inset-x-0 bottom-0 z-sticky border-t border-border bg-card p-3 shadow-lift md:hidden">
+                <div className="mx-auto flex w-full min-w-0 max-w-shell items-center gap-3">
+                    <div className="min-w-0 flex-1 truncate">
+                        <PriceDisplay
+                            price={cartPrice}
+                            size="sm"
+                            showOldPrice={false}
+                            discount={0}
+                        />
+                    </div>
+                    <AddToCartControl
+                        product={product}
+                        quantity={quantity}
+                        className="shrink-0"
+                    />
+                </div>
+            </div>
         </div>
     );
 }

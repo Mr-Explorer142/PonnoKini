@@ -11,8 +11,11 @@ import {
     TrendingUp,
     UserPlus,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Panel } from "@/admin/AdminShared";
+import PageHeader from "@/components/PageHeader";
 import Chart from "@/components/charts/Chart";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { dashboardStats } from "@/api/adminStats";
 
 const moneyFormatter = new Intl.NumberFormat("en-BD", {
@@ -88,10 +91,10 @@ function loadingStats() {
 
 function ChartSkeleton() {
     return (
-        <div
-            className="h-67.5 w-full animate-pulse rounded-lg bg-muted"
-            aria-label="Loading chart"
-        />
+        <div className="space-y-3" role="status" aria-label="Loading chart">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-67.5 w-full rounded-xl" />
+        </div>
     );
 }
 
@@ -99,7 +102,7 @@ function StatError({ onRetry }) {
     return (
         <div className="flex min-h-36 flex-col items-center justify-center gap-3 text-center">
             <AlertCircle className="size-5 text-destructive" aria-hidden="true" />
-            <p className="text-sm text-muted-foreground">
+            <p className="text-small text-muted-foreground">
                 This statistic could not be loaded.
             </p>
             <Button type="button" variant="outline" size="sm" onClick={onRetry}>
@@ -113,7 +116,7 @@ function StatError({ onRetry }) {
 function ChangeBadge({ value }) {
     if (value === null || value === undefined) {
         return (
-            <span className="rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground">
+            <span className="rounded-full bg-muted px-2.5 py-1 text-caption text-muted-foreground">
                 No previous data
             </span>
         );
@@ -130,7 +133,7 @@ function ChangeBadge({ value }) {
 
     return (
         <span
-            className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium ${style}`}
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-caption font-medium ${style}`}
         >
             {isPositive || isNegative ? (
                 <Icon className="size-3" aria-hidden="true" />
@@ -144,16 +147,16 @@ function ChangeBadge({ value }) {
 function MetricCard({ title, metric, money = false, tone, icon: Icon }) {
     return (
         <article
-            className={`min-w-0 rounded-xl border border-t-4 p-5 transition-shadow hover:shadow-md ${tone.card} ${tone.accent}`}
+            className={`min-w-0 rounded-2xl border border-t-4 p-5 shadow-soft transition-[box-shadow,border-color] duration-200 hover:shadow-panel motion-reduce:transition-none ${tone.card} ${tone.accent}`}
         >
-            <div className="flex items-center justify-between gap-3">
-                <p className={`text-sm font-medium ${tone.label}`}>{title}</p>
-                <span className={`flex size-9 items-center justify-center rounded-lg bg-card/70 ${tone.label}`}>
+            <div className="flex items-start justify-between gap-3">
+                <p className={`text-small font-medium ${tone.label}`}>{title}</p>
+                <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg bg-card/70 ${tone.label}`}>
                     <Icon className="size-4" aria-hidden="true" />
                 </span>
             </div>
-            <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
-                <p className={`text-2xl font-bold tracking-tight ${tone.value}`}>
+            <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+                <p className={`text-h2 font-bold tracking-tight ${tone.value}`}>
                     {money
                         ? formatMoney(metric.value)
                         : numberFormatter.format(metric.value)}
@@ -167,16 +170,16 @@ function MetricCard({ title, metric, money = false, tone, icon: Icon }) {
 function CountCard({ title, value, tone, icon: Icon }) {
     return (
         <article
-            className={`min-w-0 rounded-xl border border-t-4 p-5 transition-shadow hover:shadow-md ${tone.card} ${tone.accent}`}
+            className={`min-w-0 rounded-2xl border border-t-4 p-5 shadow-soft transition-[box-shadow,border-color] duration-200 hover:shadow-panel motion-reduce:transition-none ${tone.card} ${tone.accent}`}
         >
-            <div className="flex items-center justify-between gap-3">
-                <p className={`text-sm font-medium ${tone.label}`}>{title}</p>
-                <span className={`flex size-9 items-center justify-center rounded-lg bg-card/70 ${tone.label}`}>
+            <div className="flex items-start justify-between gap-3">
+                <p className={`text-small font-medium ${tone.label}`}>{title}</p>
+                <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg bg-card/70 ${tone.label}`}>
                     <Icon className="size-4" aria-hidden="true" />
                 </span>
             </div>
             <p
-                className={`mt-3 text-2xl font-bold tracking-tight ${
+                className={`mt-4 text-h2 font-bold tracking-tight ${
                     value > 0 ? tone.value : "text-foreground"
                 }`}
             >
@@ -188,24 +191,32 @@ function CountCard({ title, value, tone, icon: Icon }) {
 
 function StatCardSkeleton() {
     return (
-        <div className="h-28 animate-pulse rounded-xl border border-border bg-muted" />
+        <div className="min-w-0 rounded-2xl border border-border bg-card p-5 shadow-soft" role="status" aria-label="Loading statistic">
+            <div className="flex items-start justify-between gap-3">
+                <Skeleton className="h-4 w-28" />
+                <Skeleton className="size-9 rounded-lg" />
+            </div>
+            <Skeleton className="mt-4 h-8 w-32" />
+            <Skeleton className="mt-3 h-6 w-24 rounded-full" />
+        </div>
     );
 }
 
 function ChartPanel({ title, entry, onRetry, children, className = "" }) {
     return (
-        <section
-            className={`min-w-0 overflow-hidden rounded-xl border border-border bg-card p-4 sm:p-5 ${className}`}
+        <Panel
+            title={title}
+            className={className}
+            bodyClassName="p-4 sm:p-5"
         >
-            <h2 className="mb-4 truncate font-semibold">{title}</h2>
             {entry.status === "loading" ? (
                 <ChartSkeleton />
             ) : entry.status === "error" ? (
                 <StatError onRetry={onRetry} />
             ) : (
-                children(entry.data)
+                <div className="min-w-0">{children(entry.data)}</div>
             )}
-        </section>
+        </Panel>
     );
 }
 
@@ -237,10 +248,10 @@ function AdminAccessNotice() {
     return (
         <div
             role="alert"
-            className="flex items-center gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+            className="flex items-center gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-small text-destructive"
         >
             <AlertCircle className="size-5 shrink-0" aria-hidden="true" />
-            Admin access required
+            <p>Admin access required</p>
         </div>
     );
 }
@@ -301,42 +312,38 @@ export default function Dashboard() {
     const summary = stats.summary;
 
     return (
-        <div className="space-y-6">
-            <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                    <p className="text-sm font-medium text-cta">
-                        Store analytics
-                    </p>
-                    <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-                        Dashboard
-                    </h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        Business performance for the last {range} days.
-                    </p>
-                </div>
-                <div
-                    className="flex flex-wrap gap-2"
-                    aria-label="Dashboard date range"
-                >
-                    {ranges.map((days) => (
-                        <Button
-                            key={days}
-                            type="button"
-                            size="sm"
-                            variant={range === days ? "cta" : "outline"}
-                            aria-pressed={range === days}
-                            onClick={() => setRange(days)}
-                        >
-                            {days} days
-                        </Button>
-                    ))}
-                </div>
-            </header>
+        <div className="space-y-6 sm:space-y-8">
+            <PageHeader
+                eyebrow="Store analytics"
+                title="Dashboard"
+                description={`Business performance for the last ${range} days.`}
+                actions={
+                    <div
+                        className="flex flex-wrap gap-2"
+                        role="group"
+                        aria-label="Dashboard date range"
+                    >
+                        {ranges.map((days) => (
+                            <Button
+                                key={days}
+                                type="button"
+                                size="sm"
+                                variant={range === days ? "cta" : "outline"}
+                                aria-pressed={range === days}
+                                onClick={() => setRange(days)}
+                                className="min-h-10"
+                            >
+                                {days} days
+                            </Button>
+                        ))}
+                    </div>
+                }
+            />
 
             {accessDenied && <AdminAccessNotice />}
 
             <section
-                className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
+                className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
                 aria-label="Key performance indicators"
             >
                 {summary.status === "loading" ? (
@@ -344,9 +351,9 @@ export default function Dashboard() {
                         <StatCardSkeleton key={index} />
                     ))
                 ) : summary.status === "error" ? (
-                    <div className="rounded-xl border border-border bg-card p-4 md:col-span-2 xl:col-span-3">
+                    <Panel className="sm:col-span-2 xl:col-span-3" bodyClassName="p-4 sm:p-5">
                         <StatError onRetry={retry} />
-                    </div>
+                    </Panel>
                 ) : (
                     <>
                         <MetricCard

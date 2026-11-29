@@ -1,23 +1,25 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { PackageOpen, Star } from "lucide-react";
+import { PackageOpen } from "lucide-react";
 import AddToCartButton from "@/components/AddToCartButton";
-import { getIntlLocale, t } from "@/i18n";
+import PriceDisplay from "@/components/PriceDisplay";
+import RatingStars from "@/components/RatingStars";
+import { Badge } from "@/components/ui/badge";
+import { t } from "@/i18n";
 
-const formatPrice = (price) =>
-    `৳${new Intl.NumberFormat(getIntlLocale()).format(Number(price) || 0)}`;
-
-function ProductImage({ product }) {
+function ProductImage({ product, outOfStock }) {
     const [imageFailed, setImageFailed] = useState(false);
+    const showImage = Boolean(product.image_url) && !imageFailed;
 
     return (
-        <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-muted">
-            {product.image_url && !imageFailed ? (
+        <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-muted">
+            {showImage ? (
                 <img
                     src={product.image_url}
                     alt={product.name}
                     loading="lazy"
-                    className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    decoding="async"
+                    className="size-full object-cover transition-transform duration-200 ease-out group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none"
                     onError={() => setImageFailed(true)}
                 />
             ) : (
@@ -26,64 +28,72 @@ function ProductImage({ product }) {
                     aria-hidden="true"
                 />
             )}
+            {outOfStock && (
+                <Badge
+                    variant="secondary"
+                    className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] shadow-soft"
+                >
+                    {t("Out of stock")}
+                </Badge>
+            )}
         </div>
     );
 }
 
 export default function ProductCard({ product, badge }) {
+    const outOfStock = !(Number(product.stock) > 0);
+
     return (
-        <article className="group min-w-0 overflow-hidden rounded-2xl border border-border bg-card transition-shadow hover:shadow-lg hover:shadow-foreground/5">
+        <article className="group flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-soft transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-lift motion-reduce:transform-none motion-reduce:transition-none">
             <Link
                 to={`/products/${product.id}`}
-                className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="flex min-w-0 flex-1 flex-col focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-                <div className="relative">
-                    <ProductImage product={product} />
+                <div className="relative w-full min-w-0">
+                    <ProductImage product={product} outOfStock={outOfStock} />
                     {badge && (
-                        <span className="absolute top-3 left-3 rounded-full bg-cta px-3 py-1 text-xs font-semibold text-cta-foreground shadow-sm">
+                        <Badge
+                            variant="cta"
+                            className="absolute top-2 left-2 max-w-[calc(100%-1rem)] truncate shadow-soft"
+                        >
                             {badge}
-                        </span>
+                        </Badge>
                     )}
                 </div>
-                <div className="space-y-2 p-3 sm:p-4">
+                <div className="flex min-w-0 flex-1 flex-col gap-2 p-3 sm:p-4">
                     {product.category?.name && (
-                        <p className="truncate text-xs text-muted-foreground">
+                        <p className="truncate text-caption text-muted-foreground">
                             {t(product.category.name)}
                         </p>
                     )}
-                    <h3 className="line-clamp-2 min-h-10 text-sm font-semibold text-foreground sm:text-base">
+                    <h3 className="line-clamp-2 min-h-10 text-small font-semibold text-foreground sm:text-body">
                         {product.name}
                     </h3>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="flex flex-wrap items-baseline gap-2">
-                            <span className="font-bold text-foreground">
-                                {formatPrice(product.discount_price ?? product.price)}
-                            </span>
-                            {product.discount_price !== null &&
-                                product.discount_price !== undefined && (
-                                    <span className="text-xs text-muted-foreground line-through">
-                                        {formatPrice(product.price)}
-                                    </span>
-                                )}
-                        </span>
-                        {Number(product.average_rating) > 0 && (
-                            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                                <Star
-                                    className="size-3.5 fill-accent text-accent"
-                                    aria-hidden="true"
-                                />
-                                {Number(product.average_rating).toFixed(1)}
-                            </span>
-                        )}
+                    <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                        <PriceDisplay
+                            price={product.discount_price ?? product.price}
+                            oldPrice={product.price}
+                            className="min-w-0"
+                        />
+                        <RatingStars
+                            value={product.average_rating}
+                            className="shrink-0"
+                        />
                     </div>
-                    <p className={`text-xs ${Number(product.stock) > 0 ? "text-muted-foreground" : "font-medium text-destructive"}`}>
-                        {Number(product.stock) > 0
-                            ? t(":count in stock", { count: product.stock })
-                            : t("Out of stock")}
+                    <p
+                        className={`text-caption ${
+                            outOfStock
+                                ? "font-medium text-destructive"
+                                : "text-muted-foreground"
+                        }`}
+                    >
+                        {outOfStock
+                            ? t("Out of stock")
+                            : t(":count in stock", { count: product.stock })}
                     </p>
                 </div>
             </Link>
-            <div className="px-3 pb-3 sm:px-4 sm:pb-4">
+            <div className="mt-auto px-3 pb-3 sm:px-4 sm:pb-4">
                 <AddToCartButton product={product} className="w-full" />
             </div>
         </article>

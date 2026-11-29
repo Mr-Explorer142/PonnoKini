@@ -2,6 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, Volume2, VolumeX, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import {
+    DropdownMenu,
+    DropdownMenuCheckboxItem,
+    DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import api from "@/api/axios";
 import { t } from "@/i18n";
 import { playNotificationSound } from "@/lib/notificationSound";
@@ -69,16 +77,6 @@ function NotificationBellContent() {
         return () => window.clearInterval(interval);
     }, [loadNotifications]);
 
-    useEffect(() => {
-        if (!open) return undefined;
-
-        const closeOnEscape = (event) => {
-            if (event.key === "Escape") setOpen(false);
-        };
-        window.addEventListener("keydown", closeOnEscape);
-        return () => window.removeEventListener("keydown", closeOnEscape);
-    }, [open]);
-
     const markAsRead = async (id) => {
         try {
             await api.patch(`/notifications/${id}/read`);
@@ -136,20 +134,21 @@ function NotificationBellContent() {
     };
 
     return (
-        <div className={open ? "relative z-[60]" : "relative"}>
-            <Button
-                type="button"
-                variant="ghost"
-                size="icon"
+        <DropdownMenu open={open} onOpenChange={setOpen}>
+            <DropdownMenuTrigger
+                render={
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                    />
+                }
                 aria-label={t("Notifications, :count unread", {
                     count: unreadCount,
                 })}
-                aria-expanded={open}
-                aria-haspopup="dialog"
-                onClick={() => setOpen((value) => !value)}
-                className="hover:bg-sidebar-accent hover:text-sidebar-foreground"
             >
-                <span className="relative">
+                <span className="relative flex size-full items-center justify-center">
                     <Bell aria-hidden="true" />
                     {unreadCount > 0 && (
                         <span className="absolute -top-2 -right-3 flex size-5 min-w-5 items-center justify-center rounded-full bg-cta px-1 text-[10px] text-cta-foreground">
@@ -157,105 +156,94 @@ function NotificationBellContent() {
                         </span>
                     )}
                 </span>
-            </Button>
+            </DropdownMenuTrigger>
 
-            {open && (
-                <>
-                    <div
-                        className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] md:hidden"
-                        aria-hidden="true"
-                        onClick={() => setOpen(false)}
-                    />
-                <section
-                    role="dialog"
-                    aria-label={t("Notifications")}
-                    className="fixed top-1/2 left-1/2 z-[60] flex max-h-[min(36rem,calc(100dvh-1rem))] w-[min(24rem,calc(100vw-1rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-2xl md:absolute md:top-full md:right-0 md:left-auto md:mt-2 md:max-h-[min(36rem,calc(100dvh-5rem))] md:w-[22rem] md:translate-x-0 md:translate-y-0 md:rounded-xl md:shadow-xl"
-                >
-                    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-2.5 sm:px-4 sm:py-3">
-                        <h2 className="shrink-0 text-sm font-semibold sm:text-base">
-                            {t("Notifications")}
-                        </h2>
-                        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="size-8 sm:size-9 aria-pressed:text-cta"
-                                aria-label={t(
-                                    soundEnabled
-                                        ? "Disable notification sound"
-                                        : "Enable notification sound",
-                                )}
-                                aria-pressed={soundEnabled}
-                                title={t(
-                                    soundEnabled
-                                        ? "Disable notification sound"
-                                        : "Enable notification sound",
-                                )}
-                                onClick={toggleSound}
-                            >
-                                {soundEnabled ? (
-                                    <Volume2 aria-hidden="true" />
-                                ) : (
-                                    <VolumeX aria-hidden="true" />
-                                )}
-                            </Button>
-                            {unreadCount > 0 && (
-                                <button
-                                    type="button"
-                                    className="rounded px-2 py-1 text-xs font-medium text-cta hover:bg-muted hover:text-cta-hover"
-                                    onClick={() => void markAllAsRead()}
-                                >
-                                    {t("Mark all as read")}
-                                </button>
+            <DropdownMenuContent
+                align="end"
+                sideOffset={8}
+                aria-label={t("Notifications")}
+                className="max-h-[min(36rem,calc(100dvh-5rem))] w-[min(24rem,calc(100vw-1rem))] overflow-hidden p-0"
+            >
+                <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-2 sm:px-4 sm:py-3">
+                    <p className="min-w-0 truncate text-small font-semibold text-foreground">
+                        {t("Notifications")}
+                    </p>
+                    <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+                        <DropdownMenuCheckboxItem
+                            checked={soundEnabled}
+                            onCheckedChange={() => void toggleSound()}
+                            closeOnClick={false}
+                            title={t(
+                                soundEnabled
+                                    ? "Disable notification sound"
+                                    : "Enable notification sound",
                             )}
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="size-8 sm:size-9"
-                                aria-label={t("Close notifications")}
-                                onClick={() => setOpen(false)}
+                            className="min-h-10 w-10 shrink-0 justify-center px-0 [&_[data-slot=dropdown-menu-checkbox-item-indicator]]:hidden"
+                        >
+                            <span className="sr-only">
+                                {t(
+                                    soundEnabled
+                                        ? "Disable notification sound"
+                                        : "Enable notification sound",
+                                )}
+                            </span>
+                            {soundEnabled ? (
+                                <Volume2 aria-hidden="true" />
+                            ) : (
+                                <VolumeX aria-hidden="true" />
+                            )}
+                        </DropdownMenuCheckboxItem>
+                        {unreadCount > 0 && (
+                            <DropdownMenuItem
+                                closeOnClick={false}
+                                className="min-h-10 px-2 text-small font-medium text-cta"
+                                onClick={() => void markAllAsRead()}
                             >
-                                <X aria-hidden="true" />
-                            </Button>
-                        </div>
+                                {t("Mark all as read")}
+                            </DropdownMenuItem>
+                        )}
                     </div>
+                </div>
 
-                    {error && (
-                        <p role="alert" className="shrink-0 px-4 py-3 text-sm text-destructive">
-                            {error}
+                {error && (
+                    <p role="alert" className="shrink-0 px-4 py-3 text-small text-destructive">
+                        {error}
+                    </p>
+                )}
+
+                <div className="min-h-0 max-h-80 flex-1 overflow-y-auto overscroll-contain">
+                    {notifications.length === 0 ? (
+                        <p className="px-4 py-8 text-center text-small text-muted-foreground">
+                            {t("You have no notifications.")}
                         </p>
-                    )}
+                    ) : (
+                        notifications.map((notification) => {
+                            const markRead = () => {
+                                if (!notification.read_at) {
+                                    void markAsRead(notification.id);
+                                }
+                            };
 
-                    <div className="min-h-0 max-h-96 flex-1 overflow-y-auto">
-                        {notifications.length === 0 ? (
-                            <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-                                {t("You have no notifications.")}
-                            </p>
-                        ) : (
-                            notifications.map((notification) => {
-                                const markRead = () => {
-                                    if (!notification.read_at) {
-                                        void markAsRead(notification.id);
-                                    }
-                                };
-
-                                return (
-                                    <article
-                                        key={notification.id}
-                                        className={`border-b border-border px-4 py-3 text-sm last:border-b-0 ${
-                                            notification.read_at ? "" : "bg-accent-soft"
-                                        }`}
+                            return (
+                                <DropdownMenuGroup
+                                    key={notification.id}
+                                    className={`border-b border-border last:border-b-0 ${
+                                        notification.read_at ? "" : "bg-accent-soft"
+                                    }`}
+                                >
+                                    <DropdownMenuItem
+                                        render={
+                                            <Link
+                                                to={notification.data.url || "/orders"}
+                                            />
+                                        }
+                                        className="min-h-14 flex-col items-start gap-1 rounded-none px-4 py-3"
+                                        onClick={() => {
+                                            setOpen(false);
+                                            markRead();
+                                        }}
                                     >
-                                        <Link
-                                            to={notification.data.url || "/orders"}
-                                            className="flex items-start gap-2 hover:text-cta"
-                                            onClick={() => {
-                                                setOpen(false);
-                                                markRead();
-                                            }}
-                                        >
+                                        <span className="flex w-full min-w-0 items-start gap-2">
                                             {!notification.read_at && (
                                                 <span
                                                     aria-label={t("Unread")}
@@ -263,36 +251,47 @@ function NotificationBellContent() {
                                                 />
                                             )}
                                             <span className="min-w-0 flex-1">
-                                                <span className="block">
+                                                <span className="block line-clamp-2 text-small">
                                                     {notification.data.message}
                                                 </span>
-                                                <time className="mt-1 block text-xs text-muted-foreground">
+                                                <time className="mt-1 block text-caption text-muted-foreground">
                                                     {new Date(
                                                         notification.created_at,
                                                     ).toLocaleString()}
                                                 </time>
                                             </span>
-                                        </Link>
-                                        {notification.data.order_id && (
-                                            <Link
-                                                to={`/orders/${notification.data.order_id}/track`}
-                                                className="mt-2 inline-flex font-medium text-cta hover:text-cta-hover hover:underline"
-                                                onClick={() => {
-                                                    setOpen(false);
-                                                    markRead();
-                                                }}
-                                            >
-                                                {t("Track your order")}
-                                            </Link>
-                                        )}
-                                    </article>
-                                );
-                            })
-                        )}
-                    </div>
-                </section>
-                </>
-            )}
-        </div>
+                                        </span>
+                                    </DropdownMenuItem>
+                                    {notification.data.order_id && (
+                                        <DropdownMenuItem
+                                            render={
+                                                <Link
+                                                    to={`/orders/${notification.data.order_id}/track`}
+                                                />
+                                            }
+                                            className="min-h-10 flex-col items-start rounded-none px-4 py-2 text-small font-medium text-cta hover:text-cta-hover"
+                                            onClick={() => {
+                                                setOpen(false);
+                                                markRead();
+                                            }}
+                                        >
+                                            {t("Track your order")}
+                                        </DropdownMenuItem>
+                                    )}
+                                </DropdownMenuGroup>
+                            );
+                        })
+                    )}
+                </div>
+
+                <DropdownMenuItem
+                    className="min-h-10 shrink-0 justify-center rounded-none border-t border-border text-small text-muted-foreground"
+                    onClick={() => setOpen(false)}
+                >
+                    <X aria-hidden="true" />
+                    {t("Close notifications")}
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 }

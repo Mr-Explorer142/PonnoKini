@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import api from "@/api/axios";
 import {
     EmptyState,
+    Field,
     Loading,
     Notice,
     PageHeading,
     Pagination,
+    Panel,
 } from "./AdminShared";
 import { formatDate } from "./AdminFormat";
 
@@ -87,29 +90,40 @@ export default function AdminQuestions() {
             <Notice>{error}</Notice>
             <Notice variant="success">{notice}</Notice>
             {loading ? (
-                <Loading label="Loading unanswered questions..." />
+                <Loading label="Loading unanswered questions..." variant="cards" />
             ) : questions.length ? (
                 <div className="space-y-4">
                     {questions.map((question) => (
-                        <article key={question.id} className="space-y-4 rounded-xl border border-border bg-card p-5">
-                            <header className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
-                                <div>
-                                    <p className="font-semibold">{question.product.name}</p>
-                                    <p className="text-sm text-muted-foreground">
-                                        {question.user.name} · {question.user.email}
-                                    </p>
-                                </div>
-                                <time className="text-xs text-muted-foreground">
+                        <Panel
+                            key={question.id}
+                            title={question.product.name}
+                            action={
+                                <time
+                                    className="text-xs text-muted-foreground"
+                                    dateTime={question.created_at}
+                                >
                                     {formatDate(question.created_at)}
                                 </time>
-                            </header>
-                            <p className="whitespace-pre-wrap rounded-lg bg-muted/50 p-4 text-sm">
+                            }
+                            bodyClassName="space-y-4"
+                        >
+                            <p className="min-w-0 truncate text-small text-muted-foreground">
+                                {question.user.name} · {question.user.email}
+                            </p>
+                            <p className="min-w-0 whitespace-pre-wrap break-words rounded-xl bg-muted/60 p-4 text-sm">
                                 {question.question}
                             </p>
-                            <form onSubmit={(event) => submitAnswer(event, question)} className="space-y-3">
-                                <label className="flex flex-col gap-2 text-sm font-medium">
-                                    Your answer
-                                    <textarea
+                            <form
+                                onSubmit={(event) => submitAnswer(event, question)}
+                                className="space-y-3"
+                            >
+                                <Field
+                                    label="Your answer"
+                                    htmlFor={`answer-${question.id}`}
+                                    required
+                                >
+                                    <Textarea
+                                        id={`answer-${question.id}`}
                                         required
                                         maxLength={2000}
                                         rows={3}
@@ -118,15 +132,19 @@ export default function AdminQuestions() {
                                             ...answers,
                                             [question.id]: event.target.value,
                                         })}
-                                        className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                                        className="min-h-24"
                                     />
-                                </label>
-                                <Button type="submit" variant="cta" disabled={answering === question.id}>
-                                    <Send />
+                                </Field>
+                                <Button
+                                    type="submit"
+                                    variant="cta"
+                                    loading={answering === question.id}
+                                >
+                                    <Send aria-hidden="true" />
                                     {answering === question.id ? "Sending..." : "Publish answer"}
                                 </Button>
                             </form>
-                        </article>
+                        </Panel>
                     ))}
                 </div>
             ) : (

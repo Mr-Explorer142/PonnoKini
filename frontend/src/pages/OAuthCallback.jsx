@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { LoaderCircle } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
 import { useAuthStore } from "@/store/useAuthStore";
 import { t } from "@/i18n";
 
@@ -39,9 +40,21 @@ const OAuthCallback = () => {
     }, [loginWithToken, navigate, searchParams]);
 
     return (
-        <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3">
-            <LoaderCircle className="size-10 animate-spin text-primary" />
-            <p className="text-muted-foreground">{t("Completing login...")}</p>
+        <div className="mx-auto flex w-full min-w-0 max-w-md flex-col justify-center py-12">
+            <Card className="w-full min-w-0 border-border shadow-soft">
+                <CardContent
+                    className="flex flex-col items-center gap-4 px-6 py-12 text-center"
+                    role="status"
+                >
+                    <LoaderCircle
+                        className="size-9 animate-spin text-cta"
+                        aria-hidden="true"
+                    />
+                    <p className="text-body font-medium text-foreground">
+                        {t("Completing login...")}
+                    </p>
+                </CardContent>
+            </Card>
         </div>
     );
 };

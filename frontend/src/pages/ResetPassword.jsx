@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { LoaderCircle } from "lucide-react";
+import { CircleAlert, MailWarning } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
     Card,
     CardContent,
@@ -11,6 +10,8 @@ import {
     CardHeader,
     CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import api from "@/api/axios";
 import { t } from "@/i18n";
 
@@ -64,84 +65,111 @@ export default function ResetPassword() {
     // Opened without a valid link
     if (!token || !email) {
         return (
-            <Card className="mx-auto mt-10 w-full max-w-md border-border">
-                <CardHeader>
-                    <CardTitle className="text-2xl">
-                        {t("Invalid reset link")}
-                    </CardTitle>
-                    <CardDescription>
-                        {t("This link is missing information or has expired. Request a new one to continue.")}
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <Button asChild variant="cta" className="w-full">
-                        <Link to="/forgot-password">{t("Request a new link")}</Link>
-                    </Button>
-                </CardContent>
-            </Card>
+            <div className="mx-auto flex w-full min-w-0 max-w-md flex-col justify-center py-6 sm:py-10">
+                <Card className="w-full min-w-0 border-border shadow-soft">
+                    <CardHeader className="space-y-1.5 px-5 pt-6 sm:px-8 sm:pt-8">
+                        <CardTitle className="text-h3 font-bold sm:text-h2">
+                            {t("Invalid reset link")}
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="px-5 pb-6 sm:px-8 sm:pb-8">
+                        <Alert
+                            variant="destructive"
+                            className="mb-4 border-destructive/30 bg-destructive/10"
+                        >
+                            <MailWarning aria-hidden="true" />
+                            <AlertDescription>
+                                {t("This link is missing information or has expired. Request a new one to continue.")}
+                            </AlertDescription>
+                        </Alert>
+                        <Button asChild variant="cta" size="lg" className="w-full">
+                            <Link to="/forgot-password">
+                                {t("Request a new link")}
+                            </Link>
+                        </Button>
+                    </CardContent>
+                </Card>
+            </div>
         );
     }
 
     return (
-            <Card className="mx-auto mt-10 w-full max-w-md border-border">
-            <CardHeader>
-                <CardTitle className="text-2xl">{t("Reset password")}</CardTitle>
-                <CardDescription>
-                    {t("Choose a new password for :email.", { email })}
-                </CardDescription>
-            </CardHeader>
-
-            <CardContent>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    {error && (
-                            <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                            {t(error)}{" "}
-                            {error.toLowerCase().includes("token") && (
-                                <Link
-                                    to="/forgot-password"
-                                    className="font-medium underline"
-                                >
-                                    {t("Request a new link")}
-                                </Link>
-                            )}
-                        </p>
-                    )}
-
-                    <div className="space-y-2">
-                        <Label htmlFor="password">{t("New password")}</Label>
-                        <Input
-                            id="password"
-                            type="password"
-                            placeholder={t("At least 8 characters")}
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            minLength={8}
-                            required
-                        />
-                    </div>
-
-                    <div className="space-y-2">
-                        <Label htmlFor="password_confirmation">
-                            {t("Confirm new password")}
-                        </Label>
-                        <Input
-                            id="password_confirmation"
-                            type="password"
-                            value={passwordConfirmation}
-                            onChange={(e) =>
-                                setPasswordConfirmation(e.target.value)
-                            }
-                            minLength={8}
-                            required
-                        />
-                    </div>
-
-                    <Button type="submit" variant="cta" className="w-full" disabled={loading}>
-                        {loading && <LoaderCircle className="animate-spin" />}
+        <div className="mx-auto flex w-full min-w-0 max-w-md flex-col justify-center py-6 sm:py-10">
+            <Card className="w-full min-w-0 border-border shadow-soft">
+                <CardHeader className="space-y-1.5 px-5 pt-6 sm:px-8 sm:pt-8">
+                    <CardTitle className="text-h3 font-bold sm:text-h2">
                         {t("Reset password")}
-                    </Button>
-                </form>
-            </CardContent>
-        </Card>
+                    </CardTitle>
+                    <CardDescription className="text-small leading-body">
+                        {t("Choose a new password for :email.", { email })}
+                    </CardDescription>
+                </CardHeader>
+
+                <CardContent className="px-5 pb-6 sm:px-8 sm:pb-8">
+                    <form onSubmit={handleSubmit} className="space-y-4">
+                        {error && (
+                            <Alert
+                                variant="destructive"
+                                className="border-destructive/30 bg-destructive/10"
+                            >
+                                <CircleAlert aria-hidden="true" />
+                                <AlertDescription>
+                                    {t(error)}{" "}
+                                    {error.toLowerCase().includes("token") && (
+                                        <Link
+                                            to="/forgot-password"
+                                            className="inline-flex min-h-10 items-center font-semibold text-cta underline-offset-4 hover:text-cta-hover hover:underline"
+                                        >
+                                            {t("Request a new link")}
+                                        </Link>
+                                    )}
+                                </AlertDescription>
+                            </Alert>
+                        )}
+
+                        <div className="space-y-2">
+                            <Label htmlFor="password">
+                                {t("New password")}
+                            </Label>
+                            <Input
+                                id="password"
+                                type="password"
+                                placeholder={t("At least 8 characters")}
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                minLength={8}
+                                required
+                            />
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label htmlFor="password_confirmation">
+                                {t("Confirm new password")}
+                            </Label>
+                            <Input
+                                id="password_confirmation"
+                                type="password"
+                                value={passwordConfirmation}
+                                onChange={(e) =>
+                                    setPasswordConfirmation(e.target.value)
+                                }
+                                minLength={8}
+                                required
+                            />
+                        </div>
+
+                        <Button
+                            type="submit"
+                            variant="cta"
+                            size="lg"
+                            className="w-full"
+                            loading={loading}
+                        >
+                            {t("Reset password")}
+                        </Button>
+                    </form>
+                </CardContent>
+            </Card>
+        </div>
     );
 }

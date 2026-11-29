@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useState } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { useLocation } from "react-router-dom";
 import OAuthCallback from "./pages/OAuthCallback";
 import ProtectedRoute from "./routes/ProtectedRoute";
@@ -28,11 +28,13 @@ import AdminUsers from "./admin/AdminUsers";
 import AdminSettings from "./admin/AdminSettings";
 import Navbar from "./components/navbar";
 import Footer from "./components/Footer";
+import EmptyState from "./components/EmptyState";
+import { Button } from "./components/ui/button";
+import { Skeleton } from "./components/ui/skeleton";
 import { useAuthStore } from "./store/useAuthStore";
 import { useLocale } from "./locale-context";
 import { t } from "./i18n";
 
-const Page = ({ title }) => <h1 className="text-3xl font-bold">{t(title)}</h1>;
 const AdminDashboard = lazy(() => import("./pages/admin/Dashboard"));
 
 function HomeRoute() {
@@ -95,7 +97,7 @@ function App() {
                 className={
                     isAdminPage
                         ? "w-full flex-1"
-                        : "mx-auto w-full min-w-0 max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-8 lg:px-8"
+                        : "mx-auto w-full min-w-0 max-w-shell flex-1 px-4 py-5 sm:px-6 sm:py-8 lg:px-8"
                 }
             >
                 <Routes>
@@ -133,9 +135,9 @@ function App() {
                                                     {Array.from(
                                                         { length: 6 },
                                                         (_, index) => (
-                                                            <div
+                                                            <Skeleton
                                                                 key={index}
-                                                                className="h-52 animate-pulse rounded-xl bg-muted"
+                                                                className="h-52 rounded-xl"
                                                             />
                                                         ),
                                                     )}
@@ -179,7 +181,19 @@ function App() {
                     {/* 404 */}
                     <Route
                         path="*"
-                        element={<Page title="404 - Page Not Found!" />}
+                        element={
+                            <div className="mx-auto flex min-h-[60vh] w-full min-w-0 max-w-lg items-center justify-center py-10">
+                                <EmptyState
+                                    title={t("404 - Page Not Found!")}
+                                    description={t("Page Not Found!")}
+                                    action={
+                                        <Button asChild variant="cta">
+                                            <Link to="/">{t("Home")}</Link>
+                                        </Button>
+                                    }
+                                />
+                            </div>
+                        }
                     />
                 </Routes>
             </main>

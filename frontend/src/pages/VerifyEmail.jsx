@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { LoaderCircle } from "lucide-react";
+import { CircleAlert, CircleCheck } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
     Card,
     CardContent,
@@ -11,6 +10,9 @@ import {
     CardHeader,
     CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import api from "@/api/axios";
 import { useAuthStore } from "@/store/useAuthStore";
 import { t } from "@/i18n";
@@ -112,115 +114,139 @@ export default function VerifyEmail() {
 
     if (verified) {
         return (
-            <Card className="mx-auto mt-5 w-full max-w-md border-border sm:mt-10">
-                <CardHeader>
-                    <CardTitle className="text-2xl">{t("Email verified")}</CardTitle>
-                    <CardDescription>{t(message)}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <Button
-                        variant="cta"
-                        className="w-full gap-2 px-4"
-                        onClick={() => navigate("/products")}
-                    >
-                        {t("Continue shopping")}
-                    </Button>
-                </CardContent>
-            </Card>
+            <div className="mx-auto flex w-full min-w-0 max-w-md flex-col justify-center py-6 sm:py-10">
+                <Card className="w-full min-w-0 border-border shadow-soft">
+                    <CardHeader className="space-y-1.5 px-5 pt-6 sm:px-8 sm:pt-8">
+                        <CardTitle className="text-h3 font-bold sm:text-h2">
+                            {t("Email verified")}
+                        </CardTitle>
+                        <Alert className="border-success/30 bg-success/10 text-success">
+                            <CircleCheck aria-hidden="true" />
+                            <AlertDescription className="text-success">
+                                {t(message)}
+                            </AlertDescription>
+                        </Alert>
+                    </CardHeader>
+                    <CardContent className="px-5 pb-6 sm:px-8 sm:pb-8">
+                        <Button
+                            variant="cta"
+                            size="lg"
+                            className="w-full"
+                            onClick={() => navigate("/products")}
+                        >
+                            {t("Continue shopping")}
+                        </Button>
+                    </CardContent>
+                </Card>
+            </div>
         );
     }
 
     return (
-        <Card className="mx-auto mt-5 w-full max-w-md border-border sm:mt-10">
-            <CardHeader>
-                <CardTitle className="text-2xl">{t("Verify your email")}</CardTitle>
-                <CardDescription>
-                    {t("Enter the 6-character code sent to :email. It expires after 10 minutes.", {
-                        email: email || "your email",
-                    })}
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                {loading ? (
-                    <div className="flex justify-center py-4">
-                        <LoaderCircle className="animate-spin" />
-                    </div>
-                ) : (
-                    <>
-                        <form onSubmit={handleVerify} className="space-y-4">
-                            {error && (
-                                <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                                    {t(error)}
-                                </p>
-                            )}
-                            {message && (
-                                <p className="rounded-md bg-success/10 px-3 py-2 text-sm text-success">
-                                    {t(message)}
-                                </p>
-                            )}
-                            <div className="space-y-2">
-                                <Label htmlFor="verification-code">
-                                    {t("Verification code")}
-                                </Label>
-                                <Input
-                                    id="verification-code"
-                                    value={code}
-                                    onChange={(event) =>
-                                        setCode(
-                                            event.target.value
-                                                .toUpperCase()
-                                                .replace(/[^A-Z0-9]/g, "")
-                                                .slice(0, 6),
-                                        )
-                                    }
-                                    placeholder="K7M2QX"
-                                    autoComplete="one-time-code"
-                                    maxLength={6}
-                                    required
-                                />
-                            </div>
-                            <Button
-                                type="submit"
-                                variant="cta"
-                                className="w-full"
-                                disabled={submitting || code.length !== 6}
-                            >
-                                {submitting && (
-                                    <LoaderCircle className="animate-spin" />
-                                )}
-                                {t("Verify email")}
-                            </Button>
-                        </form>
-
-                        <div className="mt-5 text-center">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={handleResend}
-                                disabled={resending || resendAfter > 0}
-                            >
-                                {resending && (
-                                    <LoaderCircle className="animate-spin" />
-                                )}
-                                {resendAfter > 0
-                                    ? t("Resend code in :seconds s", {
-                                          seconds: resendAfter,
-                                      })
-                                    : t("Resend code")}
-                            </Button>
+        <div className="mx-auto flex w-full min-w-0 max-w-md flex-col justify-center py-6 sm:py-10">
+            <Card className="w-full min-w-0 border-border shadow-soft">
+                <CardHeader className="space-y-1.5 px-5 pt-6 sm:px-8 sm:pt-8">
+                    <CardTitle className="text-h3 font-bold sm:text-h2">
+                        {t("Verify your email")}
+                    </CardTitle>
+                    <CardDescription className="text-small leading-body">
+                        {t("Enter the 6-character code sent to :email. It expires after 10 minutes.", {
+                            email: email || "your email",
+                        })}
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="px-5 pb-6 sm:px-8 sm:pb-8">
+                    {loading ? (
+                        <div className="space-y-3" role="status" aria-label={t("Loading")}>
+                            <Skeleton className="h-4 w-2/3 max-w-full" />
+                            <Skeleton className="h-10 w-full" />
+                            <Skeleton className="h-10 w-full" />
                         </div>
-                    </>
-                )}
-                <p className="mt-5 text-center text-sm text-muted-foreground">
-                    Wrong account?{" "}
-                    <Link
-                        to="/login"
-                        className="font-medium text-cta hover:text-cta-hover underline-offset-4 hover:underline"
-                    >
-                        Sign in with another account
-                    </Link>
-                </p>
-            </CardContent>
-        </Card>
+                    ) : (
+                        <>
+                            <form onSubmit={handleVerify} className="space-y-4">
+                                {error && (
+                                    <Alert
+                                        variant="destructive"
+                                        className="border-destructive/30 bg-destructive/10"
+                                    >
+                                        <CircleAlert aria-hidden="true" />
+                                        <AlertDescription>
+                                            {t(error)}
+                                        </AlertDescription>
+                                    </Alert>
+                                )}
+                                {message && (
+                                    <Alert className="border-success/30 bg-success/10 text-success">
+                                        <CircleCheck aria-hidden="true" />
+                                        <AlertDescription className="text-success">
+                                            {t(message)}
+                                        </AlertDescription>
+                                    </Alert>
+                                )}
+                                <div className="space-y-2">
+                                    <Label htmlFor="verification-code">
+                                        {t("Verification code")}
+                                    </Label>
+                                    <Input
+                                        id="verification-code"
+                                        className="text-center font-semibold tracking-[0.3em] uppercase"
+                                        value={code}
+                                        onChange={(event) =>
+                                            setCode(
+                                                event.target.value
+                                                    .toUpperCase()
+                                                    .replace(/[^A-Z0-9]/g, "")
+                                                    .slice(0, 6),
+                                            )
+                                        }
+                                        placeholder="K7M2QX"
+                                        autoComplete="one-time-code"
+                                        maxLength={6}
+                                        required
+                                    />
+                                </div>
+                                <Button
+                                    type="submit"
+                                    variant="cta"
+                                    size="lg"
+                                    className="w-full"
+                                    loading={submitting}
+                                    disabled={code.length !== 6}
+                                >
+                                    {t("Verify email")}
+                                </Button>
+                            </form>
+
+                            <div className="mt-5">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="w-full"
+                                    loading={resending}
+                                    disabled={resendAfter > 0}
+                                    onClick={handleResend}
+                                >
+                                    {resendAfter > 0
+                                        ? t("Resend code in :seconds s", {
+                                              seconds: resendAfter,
+                                          })
+                                        : t("Resend code")}
+                                </Button>
+                            </div>
+                        </>
+                    )}
+                    <p className="mt-6 text-center text-small leading-body text-muted-foreground">
+                        {t("Wrong account?")}{" "}
+                        <Link
+                            to="/login"
+                            className="inline-flex min-h-10 items-center font-semibold text-cta underline-offset-4 hover:text-cta-hover hover:underline"
+                        >
+                            {t("Sign in with another account")}
+                        </Link>
+                    </p>
+                </CardContent>
+            </Card>
+        </div>
     );
 }

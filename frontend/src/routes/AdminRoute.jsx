@@ -1,4 +1,5 @@
 import { Navigate, Outlet } from "react-router-dom";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuthStore } from "@/store/useAuthStore";
 
 export default function AdminRoute() {
@@ -7,8 +8,8 @@ export default function AdminRoute() {
     if (!user) {
         return (
             <div className="grid min-h-screen place-items-center">
-                <div
-                    className="h-8 w-40 animate-pulse rounded-md bg-muted"
+                <Skeleton
+                    className="h-8 w-40"
                     aria-label="Loading administrator access"
                 />
             </div>

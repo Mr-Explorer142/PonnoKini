@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Volume2, VolumeX } from "lucide-react";
+import { Check, Volume2, VolumeX } from "lucide-react";
 import api from "@/api/axios";
 import { Button } from "@/components/ui/button";
 import { playNotificationSound } from "@/lib/notificationSound";
@@ -9,6 +9,7 @@ import {
     Loading,
     Notice,
     PageHeading,
+    Panel,
 } from "./AdminShared";
 
 export default function AdminNotifications() {
@@ -114,7 +115,7 @@ export default function AdminNotifications() {
                         : "You are all caught up."
                 }
                 action={
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <Button
                             type="button"
                             variant="outline"
@@ -140,38 +141,44 @@ export default function AdminNotifications() {
                             Sound {soundEnabled ? "On" : "Off"}
                         </Button>
                         {unreadCount > 0 && (
-                            <button
+                            <Button
                                 type="button"
+                                variant="outline"
+                                size="sm"
                                 onClick={() => void markAllAsRead()}
-                                className="rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium hover:bg-muted"
                             >
                                 Mark all as read
-                            </button>
+                            </Button>
                         )}
                     </div>
                 }
             />
             <Notice>{error}</Notice>
             {loading ? (
-                <Loading label="Loading notifications..." />
+                <Loading label="Loading notifications..." variant="cards" />
             ) : notifications.length ? (
-                <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+                <div className="space-y-3">
                     {notifications.map((notification) => {
+                        const isUnread = !notification.read_at;
                         const content = (
-                            <span className="flex items-start gap-3">
+                            <span className="flex min-w-0 items-start gap-3">
                                 <span
                                     className={`mt-1.5 size-2 shrink-0 rounded-full ${
-                                        notification.read_at
-                                            ? "bg-transparent"
-                                            : "bg-cta"
+                                        isUnread ? "bg-cta" : "bg-transparent"
                                     }`}
                                     aria-hidden="true"
                                 />
-                                <span className="min-w-0 flex-1">
-                                    <span className="block font-medium">
+                                <span className="block min-w-0 flex-1">
+                                    <span
+                                        className="block truncate font-medium"
+                                        title={notification.data.message}
+                                    >
                                         {notification.data.message}
                                     </span>
-                                    <time className="mt-1 block text-xs text-muted-foreground">
+                                    <time
+                                        className="mt-1 block text-xs text-muted-foreground"
+                                        dateTime={notification.created_at}
+                                    >
                                         {new Date(
                                             notification.created_at,
                                         ).toLocaleString()}
@@ -181,38 +188,54 @@ export default function AdminNotifications() {
                         );
 
                         return (
-                            <div
+                            <Panel
                                 key={notification.id}
-                                className={`px-4 py-4 ${
-                                    notification.read_at ? "" : "bg-accent-soft"
-                                }`}
+                                className={isUnread ? "border-cta/30 bg-accent-soft" : undefined}
+                                bodyClassName="p-4 sm:p-5"
                             >
-                                {notification.data.url ? (
-                                    <Link
-                                        to={notification.data.url}
-                                        className="block rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                        onClick={() => {
-                                            if (!notification.read_at) {
-                                                void markAsRead(notification.id);
-                                            }
-                                        }}
-                                    >
-                                        {content}
-                                    </Link>
-                                ) : (
-                                    <button
-                                        type="button"
-                                        className="block w-full text-left"
-                                        onClick={() => {
-                                            if (!notification.read_at) {
-                                                void markAsRead(notification.id);
-                                            }
-                                        }}
-                                    >
-                                        {content}
-                                    </button>
-                                )}
-                            </div>
+                                <div className="flex min-w-0 items-start gap-3">
+                                    <div className="min-w-0 flex-1">
+                                        {notification.data.url ? (
+                                            <Link
+                                                to={notification.data.url}
+                                                className="block rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                onClick={() => {
+                                                    if (isUnread) {
+                                                        void markAsRead(notification.id);
+                                                    }
+                                                }}
+                                            >
+                                                {content}
+                                            </Link>
+                                        ) : (
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                className="h-auto w-full min-w-0 justify-start p-0 font-normal"
+                                                onClick={() => {
+                                                    if (isUnread) {
+                                                        void markAsRead(notification.id);
+                                                    }
+                                                }}
+                                            >
+                                                {content}
+                                            </Button>
+                                        )}
+                                    </div>
+                                    {isUnread && (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="icon"
+                                            aria-label="Mark as read"
+                                            title="Mark as read"
+                                            onClick={() => void markAsRead(notification.id)}
+                                        >
+                                            <Check aria-hidden="true" />
+                                        </Button>
+                                    )}
+                                </div>
+                            </Panel>
                         );
                     })}
                 </div>
