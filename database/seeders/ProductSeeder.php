@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class ProductSeeder extends Seeder
@@ -446,6 +447,20 @@ class ProductSeeder extends Seeder
                 }
             }
         });
+
+        $this->clearProductCache();
+    }
+
+    /**
+     * Bumping this version invalidates every cached product list at once,
+     * so the storefront immediately sees the seeded catalog.
+     */
+    private function clearProductCache(): void
+    {
+        Cache::forever(
+            'products.list.version',
+            (int) Cache::get('products.list.version', 1) + 1,
+        );
     }
 
     private function description(array $product): string

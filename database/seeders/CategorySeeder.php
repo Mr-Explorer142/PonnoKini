@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Category;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class CategorySeeder extends Seeder
@@ -32,5 +33,22 @@ class CategorySeeder extends Seeder
                 );
             }
         });
+
+        $this->clearCategoryCache();
+    }
+
+    /**
+     * The storefront caches the category list for 24 hours. Seeding must
+     * invalidate it so a freshly seeded catalog appears immediately.
+     */
+    private function clearCategoryCache(): void
+    {
+        Cache::forget('categories.all');
+        Cache::forget('categories.all.v2');
+
+        foreach (self::CATEGORIES as $category) {
+            Cache::forget("categories.show.{$category['id']}");
+            Cache::forget("categories.show.v2.{$category['id']}");
+        }
     }
 }
