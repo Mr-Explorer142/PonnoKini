@@ -401,13 +401,13 @@ export default function AdminProducts() {
                                 </p>
                             )}
                             {removeImage && (
-                                <p className="text-xs text-amber-700 dark:text-amber-400">
+                                <p className="text-xs text-warning-foreground dark:text-warning">
                                     The image will be removed when you save this product.
                                 </p>
                             )}
                         </section>
                         <div className="flex gap-2 md:col-span-2">
-                            <Button type="submit" disabled={saving || categories.length === 0}>
+                            <Button type="submit" variant="cta" disabled={saving || categories.length === 0}>
                                 {saving ? "Saving..." : editing ? "Save changes" : "Create product"}
                             </Button>
                             <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>
@@ -495,7 +495,7 @@ export default function AdminProducts() {
                                             {product.discount_price !== null &&
                                             product.discount_price !== undefined ? (
                                                 <span className="flex flex-col">
-                                                    <span className="text-primary">
+                                                    <span className="text-foreground">
                                                         {formatPrice(product.discount_price)}
                                                     </span>
                                                     <span className="text-xs text-muted-foreground line-through">
@@ -507,7 +507,7 @@ export default function AdminProducts() {
                                             )}
                                         </td>
                                         <td className="px-4 py-3">
-                                            <span className={product.stock <= 5 ? "font-semibold text-amber-700 dark:text-amber-400" : ""}>
+                                            <span className={product.stock <= 5 ? "font-semibold text-warning-foreground dark:text-warning" : ""}>
                                                 {product.stock}
                                             </span>
                                         </td>

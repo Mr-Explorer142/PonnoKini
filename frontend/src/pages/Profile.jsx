@@ -463,7 +463,7 @@ export default function Profile() {
                                 className={
                                     isVerified
                                         ? "border-success/30 bg-success/10 text-success"
-                                        : "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                                        : "border-warning/30 bg-warning/10 text-warning-foreground dark:text-warning"
                                 }
                             >
                                 {t(isVerified ? "Verified" : "Not verified")}
@@ -509,7 +509,7 @@ export default function Profile() {
                             <Button
                                 key={value}
                                 type="button"
-                                variant={language === value ? "default" : "ghost"}
+                                variant={language === value ? "cta" : "ghost"}
                                 aria-pressed={language === value}
                                 onClick={() => setLanguage(value)}
                                 className="flex-1 sm:flex-none"
@@ -744,7 +744,7 @@ export default function Profile() {
                                     minLength={6}
                                     maxLength={6}
                                 />
-                                <Button type="submit" disabled={saving}>
+                                <Button type="submit" variant="cta" disabled={saving}>
                                     {t("Verify new email")}
                                 </Button>
                                 <Button
@@ -821,7 +821,7 @@ export default function Profile() {
                                     required
                                     minLength={8}
                                 />
-                                <Button type="submit" disabled={saving}>
+                                <Button type="submit" variant="cta" disabled={saving}>
                                     {t("Send verification code")}
                                 </Button>
                             </>
@@ -850,7 +850,7 @@ export default function Profile() {
                                     minLength={6}
                                     maxLength={6}
                                 />
-                                <Button type="submit" disabled={saving}>
+                                <Button type="submit" variant="cta" disabled={saving}>
                                     {t("Verify and change password")}
                                 </Button>
                                 <Button

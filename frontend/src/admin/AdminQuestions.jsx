@@ -121,7 +121,7 @@ export default function AdminQuestions() {
                                         className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                                     />
                                 </label>
-                                <Button type="submit" disabled={answering === question.id}>
+                                <Button type="submit" variant="cta" disabled={answering === question.id}>
                                     <Send />
                                     {answering === question.id ? "Sending..." : "Publish answer"}
                                 </Button>

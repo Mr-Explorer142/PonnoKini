@@ -26,33 +26,33 @@ const ranges = [7, 30, 90];
 const statKeys = Object.keys(dashboardStats);
 const statTones = {
     emerald: {
-        card: "border-accent/30 bg-secondary",
-        accent: "border-t-accent",
+        card: "border-border bg-card",
+        accent: "border-t-foreground",
         label: "text-muted-foreground",
         value: "text-foreground",
     },
     blue: {
-        card: "border-primary/25 bg-primary/5",
-        accent: "border-t-primary",
+        card: "border-border bg-card",
+        accent: "border-t-foreground",
         label: "text-muted-foreground",
         value: "text-foreground",
     },
     violet: {
-        card: "border-accent/30 bg-secondary",
-        accent: "border-t-accent",
+        card: "border-border bg-card",
+        accent: "border-t-foreground",
         label: "text-muted-foreground",
         value: "text-foreground",
     },
     cyan: {
-        card: "border-accent/30 bg-secondary",
-        accent: "border-t-accent",
+        card: "border-border bg-card",
+        accent: "border-t-foreground",
         label: "text-muted-foreground",
         value: "text-foreground",
     },
     orange: {
-        card: "border-primary/30 bg-primary/5",
-        accent: "border-t-primary",
-        label: "text-primary",
+        card: "border-warning/30 bg-warning/5",
+        accent: "border-t-warning",
+        label: "text-muted-foreground",
         value: "text-foreground",
     },
     yellow: {
@@ -304,7 +304,7 @@ export default function Dashboard() {
         <div className="space-y-6">
             <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <p className="text-sm font-medium text-primary">
+                    <p className="text-sm font-medium text-cta">
                         Store analytics
                     </p>
                     <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
@@ -323,7 +323,7 @@ export default function Dashboard() {
                             key={days}
                             type="button"
                             size="sm"
-                            variant={range === days ? "default" : "outline"}
+                            variant={range === days ? "cta" : "outline"}
                             aria-pressed={range === days}
                             onClick={() => setRange(days)}
                         >
@@ -444,7 +444,7 @@ export default function Dashboard() {
                                     },
                                 ],
                                 stroke: { curve: "smooth", width: [3, 2] },
-                                fill: { type: "gradient", opacity: 0.2 },
+                                fill: { type: "solid", opacity: 0.2 },
                                 dataLabels: { enabled: false },
                                 tooltip: {
                                     y: [
@@ -657,7 +657,7 @@ export default function Dashboard() {
                                     },
                                     stroke: { curve: "smooth", width: 3 },
                                     fill: {
-                                        type: "gradient",
+                                        type: "solid",
                                         opacity: 0.2,
                                     },
                                     dataLabels: { enabled: false },

@@ -241,12 +241,12 @@ export default function Cart() {
     if (!items.length) {
         return (
             <section className="mx-auto max-w-2xl py-16 text-center">
-                <ShoppingBag className="mx-auto size-12 text-primary" />
+                <ShoppingBag className="mx-auto size-12 text-foreground" />
                 <h1 className="mt-4 text-3xl font-bold">{t("Your cart is empty")}</h1>
                 <p className="mt-2 text-muted-foreground">
                     {t("Add a few products before heading to checkout.")}
                 </p>
-                <Button asChild className="mt-6 gap-2 px-4">
+                <Button asChild variant="cta" className="mt-6 gap-2 px-4">
                     <Link to="/products">{t("Continue shopping")}</Link>
                 </Button>
             </section>
@@ -256,7 +256,7 @@ export default function Cart() {
     return (
         <div className="mx-auto max-w-5xl space-y-8 pb-10">
             <header>
-                <p className="text-sm font-semibold tracking-wide text-primary uppercase">
+                <p className="text-sm font-semibold tracking-wide text-cta uppercase">
                     {t("Checkout")}
                 </p>
                 <h1 className="mt-1 text-3xl font-bold tracking-tight">
@@ -277,7 +277,7 @@ export default function Cart() {
                                 setAllItemsSelected(event.target.checked)
                             }
                             aria-label={t("Select all cart items")}
-                            className="size-4 accent-primary"
+                            className="size-4 accent-cta"
                         />
                         {t("Select all")}
                     </label>
@@ -298,7 +298,7 @@ export default function Cart() {
                                 aria-label={t("Select :product", {
                                     product: product.name,
                                 })}
-                                className="size-4 shrink-0 accent-primary"
+                                className="size-4 shrink-0 accent-cta"
                             />
                             {product.image_url ? (
                                 <img
@@ -312,7 +312,7 @@ export default function Cart() {
                             <div className="min-w-0 flex-1">
                                 <Link
                                     to={`/products/${product.id}`}
-                                    className="font-semibold hover:text-primary"
+                                    className="font-semibold hover:text-cta"
                                 >
                                     {product.name}
                                 </Link>
@@ -320,7 +320,7 @@ export default function Cart() {
                                     {product.discount_price !== null &&
                                     product.discount_price !== undefined ? (
                                         <>
-                                            <span className="font-semibold text-primary">
+                                            <span className="font-semibold text-foreground">
                                                 {formatPrice(product.discount_price)}
                                             </span>{" "}
                                             <span className="text-xs line-through">
@@ -527,11 +527,11 @@ export default function Cart() {
                     </div>
 
                     {!isAuthenticated ? (
-                        <Button asChild className="w-full">
+                        <Button asChild variant="cta" className="w-full">
                             <Link to="/login">{t("Log in to continue to payment")}</Link>
                         </Button>
                     ) : !user?.email_verified_at ? (
-                        <Button asChild className="w-full">
+                        <Button asChild variant="cta" className="w-full">
                             <Link to="/verify-email">
                                 {t("Verify email to continue")}
                             </Link>
@@ -539,6 +539,7 @@ export default function Cart() {
                     ) : (
                         <Button
                             type="submit"
+                            variant="cta"
                             className="w-full"
                             disabled={submitting || stockChecking || selectedStockCheckError || selectedItems.length === 0 || !hasAvailableStock}
                         >

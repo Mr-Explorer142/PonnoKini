@@ -38,6 +38,7 @@ function ThemeToggle({ theme, onToggleTheme }) {
             aria-pressed={isDark}
             title={label}
             onClick={onToggleTheme}
+            className="hover:bg-sidebar-accent hover:text-sidebar-foreground aria-pressed:text-accent"
         >
             <Icon aria-hidden="true" />
         </Button>
@@ -60,7 +61,7 @@ function CatalogSearch({ search, onSubmit }) {
             <span className="relative block">
                 <Search
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-sidebar-foreground/60"
                 />
                 <Input
                     id="catalog-search"
@@ -169,10 +170,10 @@ export default function Navbar({ theme, onToggleTheme }) {
     };
 
     return (
-        <header className="border-b border-border bg-background shadow-sm">
+        <header className="border-b border-sidebar-border bg-sidebar text-sidebar-foreground shadow-sm">
             <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-y-3 px-4 py-3 sm:px-6 lg:flex-nowrap lg:px-8">
                 <Link to="/" className="inline-flex items-center">
-                    <Logo className="h-9 w-auto" />
+                    <Logo className="h-9 w-auto" inverse />
                 </Link>
 
                 {catalogSearch && (
@@ -185,7 +186,11 @@ export default function Navbar({ theme, onToggleTheme }) {
 
                 <nav className="hidden items-center gap-2 lg:flex">
                     <ThemeToggle theme={theme} onToggleTheme={onToggleTheme} />
-                    <Button asChild variant="ghost">
+                    <Button
+                        asChild
+                        variant="ghost"
+                        className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                    >
                         <Link
                             to="/cart"
                             className="inline-flex items-center gap-2"
@@ -196,7 +201,7 @@ export default function Navbar({ theme, onToggleTheme }) {
                             <span className="relative">
                                 <ShoppingCart aria-hidden="true" />
                                 {cartCount > 0 && (
-                                    <span className="absolute -top-2 -right-3 flex size-5 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground">
+                                    <span className="absolute -top-2 -right-3 flex size-5 items-center justify-center rounded-full bg-cta text-[10px] text-cta-foreground">
                                         {cartCount > 99 ? "99+" : cartCount}
                                     </span>
                                 )}
@@ -204,7 +209,11 @@ export default function Navbar({ theme, onToggleTheme }) {
                             {t("Cart")}
                         </Link>
                     </Button>
-                    <Button asChild variant="ghost">
+                    <Button
+                        asChild
+                        variant="ghost"
+                        className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                    >
                         <Link
                             to="/products"
                             className="inline-flex items-center gap-2"
@@ -216,7 +225,7 @@ export default function Navbar({ theme, onToggleTheme }) {
                     {isAdmin && (
                         <Link
                             to="/admin"
-                            className="inline-flex h-8 items-center gap-2 rounded-lg px-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                            className="inline-flex h-8 items-center gap-2 rounded-lg px-2.5 text-sm font-medium text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground"
                         >
                             <LayoutDashboard aria-hidden="true" />
                             {t("Admin")}
@@ -230,7 +239,7 @@ export default function Navbar({ theme, onToggleTheme }) {
                                 <Button
                                     type="button"
                                     variant="ghost"
-                                    className="max-w-full"
+                                    className="max-w-full text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
                                     aria-expanded={accountMenuOpen}
                                     aria-haspopup="menu"
                                     onClick={() =>
@@ -242,7 +251,7 @@ export default function Navbar({ theme, onToggleTheme }) {
                                             src={user?.avatar ?? undefined}
                                             alt={user?.name ?? t("Profile")}
                                         />
-                                        <AvatarFallback className="bg-secondary text-xs font-semibold text-secondary-foreground">
+                                        <AvatarFallback className="bg-sidebar-accent text-xs font-semibold text-sidebar-foreground">
                                             {user?.name
                                                 ?.split(/\s+/)
                                                 .filter(Boolean)
@@ -295,10 +304,14 @@ export default function Navbar({ theme, onToggleTheme }) {
                         </>
                     ) : (
                         <>
-                            <Button asChild variant="ghost">
+                            <Button
+                                asChild
+                                variant="ghost"
+                                className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                            >
                                 <Link to="/login">{t("Log in")}</Link>
                             </Button>
-                            <Button asChild>
+                            <Button asChild variant="cta">
                                 <Link to="/register">{t("Sign Up")}</Link>
                             </Button>
                         </>
@@ -307,7 +320,12 @@ export default function Navbar({ theme, onToggleTheme }) {
 
                 <div className="flex items-center gap-1 lg:hidden">
                     <ThemeToggle theme={theme} onToggleTheme={onToggleTheme} />
-                    <Button asChild variant="ghost" size="icon">
+                    <Button
+                        asChild
+                        variant="ghost"
+                        size="icon"
+                        className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                    >
                         <Link
                             to="/cart"
                             aria-label={t("Cart, :count items", {
@@ -317,7 +335,7 @@ export default function Navbar({ theme, onToggleTheme }) {
                             <span className="relative">
                                 <ShoppingCart aria-hidden="true" />
                                 {cartCount > 0 && (
-                                    <span className="absolute -top-2 -right-3 flex size-5 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground">
+                                    <span className="absolute -top-2 -right-3 flex size-5 items-center justify-center rounded-full bg-cta text-[10px] text-cta-foreground">
                                         {cartCount > 99 ? "99+" : cartCount}
                                     </span>
                                 )}
@@ -330,6 +348,7 @@ export default function Navbar({ theme, onToggleTheme }) {
                         type="button"
                         variant="ghost"
                         size="icon"
+                        className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
                         aria-label={t("Open navigation menu")}
                         aria-expanded={menuOpen}
                         aria-controls="mobile-navigation"
@@ -380,7 +399,7 @@ export default function Navbar({ theme, onToggleTheme }) {
                         <div className="flex flex-col items-stretch gap-2">
                             <Button
                                 asChild
-                                variant={isCatalogPage ? "default" : "ghost"}
+                                variant={isCatalogPage ? "cta" : "ghost"}
                                 className="justify-start"
                             >
                                 <Link
@@ -396,7 +415,7 @@ export default function Navbar({ theme, onToggleTheme }) {
                             {isAdmin && (
                                 <Link
                                     to="/admin"
-                                    className="inline-flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                                    className="inline-flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium text-foreground hover:bg-muted hover:text-cta"
                                     onClick={() => setMenuOpen(false)}
                                 >
                                     <LayoutDashboard aria-hidden="true" />
@@ -478,7 +497,7 @@ export default function Navbar({ theme, onToggleTheme }) {
                                 <>
                                     <Button
                                         asChild
-                                        variant={isLoginPage ? "default" : "ghost"}
+                                        variant={isLoginPage ? "cta" : "ghost"}
                                         className="justify-start"
                                     >
                                         <Link
@@ -490,7 +509,7 @@ export default function Navbar({ theme, onToggleTheme }) {
                                     </Button>
                                     <Button
                                         asChild
-                                        variant={isRegisterPage ? "default" : "ghost"}
+                                        variant={isRegisterPage ? "cta" : "ghost"}
                                         className="justify-start"
                                     >
                                         <Link

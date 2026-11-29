@@ -161,7 +161,7 @@ export default function OrderTracking() {
                                         <span
                                             className={`grid size-10 shrink-0 place-items-center rounded-full ${
                                                 isComplete || isCurrent
-                                                    ? "bg-primary text-primary-foreground"
+                                                    ? "bg-cta text-cta-foreground"
                                                     : "bg-muted text-muted-foreground"
                                             }`}
                                         >

@@ -118,7 +118,7 @@ export default function AdminCategories() {
                     aria-label="Category name"
                     className="h-10 px-3 sm:max-w-sm"
                 />
-                <Button type="submit" disabled={saving}>
+                <Button type="submit" variant="cta" disabled={saving}>
                     {editing ? <Pencil /> : <Plus />}
                     {saving ? "Saving..." : editing ? "Save category" : "Add category"}
                 </Button>

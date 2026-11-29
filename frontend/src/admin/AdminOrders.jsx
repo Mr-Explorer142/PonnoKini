@@ -573,7 +573,7 @@ export default function AdminOrders() {
                         <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={savingOrder || !orderOptions.customers.length}>
+                        <Button type="submit" variant="cta" disabled={savingOrder || !orderOptions.customers.length}>
                             {savingOrder ? "Saving..." : editingOrderId ? "Save changes" : "Create order"}
                         </Button>
                     </div>

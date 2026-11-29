@@ -114,7 +114,7 @@ export default function Register() {
                         />
                     </div>
 
-                    <Button type="submit" className="w-full" disabled={loading}>
+                    <Button type="submit" variant="cta" className="w-full" disabled={loading}>
                         {loading && <LoaderCircle className="animate-spin" />}
                         {t("Sign Up")}
                     </Button>
@@ -134,7 +134,7 @@ export default function Register() {
                     {t("Already have an account?")}{" "}
                     <Link
                         to="/login"
-                        className="font-medium text-primary underline-offset-4 hover:underline"
+                        className="font-medium text-cta hover:text-cta-hover underline-offset-4 hover:underline"
                     >
                         {t("Log in here")}
                     </Link>

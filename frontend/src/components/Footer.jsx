@@ -22,7 +22,7 @@ function FooterLinks({ title, links }) {
                     <li key={to}>
                         <Link
                             to={to}
-                            className="text-sm text-muted-foreground transition-colors hover:text-primary"
+                            className="text-sm text-muted-foreground transition-colors hover:text-cta"
                         >
                             {t(label)}
                         </Link>
@@ -49,7 +49,7 @@ export default function Footer() {
                     </p>
                     <Link
                         to="/products"
-                        className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
+                        className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-cta hover:text-cta-hover hover:underline"
                     >
                         {t("Start exploring")}
                         <ArrowRight className="size-4" aria-hidden="true" />

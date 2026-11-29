@@ -84,7 +84,7 @@ function SectionHeading({ id, eyebrow, title, description, href, linkLabel }) {
     return (
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
-                <p className="mb-2 text-sm font-semibold tracking-wide text-primary uppercase">
+                <p className="mb-2 text-sm font-semibold tracking-wide text-cta uppercase">
                     {eyebrow}
                 </p>
                 <h2
@@ -102,7 +102,7 @@ function SectionHeading({ id, eyebrow, title, description, href, linkLabel }) {
             {href && (
                 <Link
                     to={href}
-                    className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-primary hover:underline"
+                    className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-cta hover:text-cta-hover hover:underline"
                 >
                     {linkLabel}
                     <ArrowRight className="size-4" aria-hidden="true" />
@@ -283,11 +283,11 @@ export default function Home() {
                     }
                 }}
             >
-                <div className="pointer-events-none absolute -top-24 -right-24 size-80 rounded-full bg-primary/10 blur-3xl" />
+                <div className="pointer-events-none absolute -top-24 -right-24 size-80 rounded-full bg-cta/10 blur-3xl" />
                 <div className="pointer-events-none absolute -bottom-24 -left-16 size-72 rounded-full bg-accent/10 blur-3xl" />
                 <div className="relative grid gap-8 p-6 sm:p-9 lg:grid-cols-[0.85fr_1.35fr] lg:gap-10 lg:p-12">
                     <div className="flex flex-col justify-center">
-                        <p className="mb-4 inline-flex w-fit items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-primary uppercase sm:text-xs">
+                        <p className="mb-4 inline-flex w-fit items-center gap-2 rounded-full border border-cta/20 bg-accent-soft px-3 py-1.5 text-[11px] font-semibold tracking-wide text-cta uppercase sm:text-xs">
                             <Sparkles className="size-4" aria-hidden="true" />
                             {t("Good finds, all in one place")}
                         </p>
@@ -343,7 +343,7 @@ export default function Home() {
                     >
                         <Link
                             to={heroSlides[activeHeroSlide].to}
-                            className="relative block size-full overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-primary"
+                            className="relative block size-full overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-ring"
                         >
                             <img
                                 key={heroSlides[activeHeroSlide].id}
@@ -352,9 +352,9 @@ export default function Home() {
                                 className="size-full object-cover transition-transform duration-700 group-hover:scale-105 motion-reduce:transition-none"
                                 fetchPriority="high"
                             />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                            <div className="absolute inset-0 bg-black/60" />
                             <div className="absolute top-4 left-4 inline-flex items-center gap-2 rounded-full border border-white/40 bg-white/90 px-3 py-1.5 text-xs font-semibold text-foreground shadow-sm backdrop-blur-md">
-                                <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
+                                <Sparkles className="size-3.5 text-cta" aria-hidden="true" />
                                 {t("Featured collection")}
                             </div>
                             <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 text-white sm:p-6">
@@ -395,7 +395,7 @@ export default function Home() {
                                         type="button"
                                         className={`h-1.5 rounded-full transition-all motion-reduce:transition-none ${
                                             activeHeroSlide === index
-                                                ? "w-5 bg-white"
+                                                ? "w-5 bg-cta"
                                                 : "w-1.5 bg-white/50 hover:bg-white/80"
                                         }`}
                                         aria-label={t("Show product :number", {
@@ -477,9 +477,9 @@ export default function Home() {
                                 <Link
                                     key={category.id}
                                     to={`/products?category_id=${category.id}`}
-                                    className="group flex min-h-36 flex-col justify-between rounded-2xl border border-border bg-card p-4 transition-all hover:-translate-y-1 hover:border-primary/50 hover:shadow-lg hover:shadow-orange-950/5 sm:p-5"
+                                    className="group flex min-h-36 flex-col justify-between rounded-2xl border border-border bg-card p-4 transition-all hover:-translate-y-1 hover:border-ring/50 hover:shadow-lg hover:shadow-foreground/5 sm:p-5"
                                 >
-                                    <span className="flex size-11 items-center justify-center rounded-xl bg-secondary text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                                    <span className="flex size-11 items-center justify-center rounded-xl bg-secondary text-foreground transition-colors group-hover:bg-cta group-hover:text-cta-foreground">
                                         <Icon
                                             className="size-5"
                                             aria-hidden="true"
@@ -547,7 +547,7 @@ export default function Home() {
             >
                 <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
                     <div className="max-w-2xl">
-                        <p className="mb-2 text-sm font-semibold tracking-wide text-primary uppercase">
+                        <p className="mb-2 text-sm font-semibold tracking-wide text-cta uppercase">
                             {t("Worth keeping an eye on")}
                         </p>
                         <h2
@@ -647,7 +647,7 @@ export default function Home() {
                         >
                             <div className="flex flex-wrap items-center justify-between gap-4">
                                 <div
-                                    className="flex gap-1 text-amber-400"
+                                    className="flex gap-1 text-accent"
                                     aria-label={t("out of :count stars", {
                                         count: activeReview.rating,
                                     })}
@@ -655,7 +655,7 @@ export default function Home() {
                                     {Array.from({ length: 5 }, (_, index) => (
                                         <Star
                                             key={index}
-                                            className={`size-4 ${index < activeReview.rating ? "fill-current" : "text-secondary"}`}
+                                            className={`size-4 ${index < activeReview.rating ? "fill-current" : "text-border"}`}
                                             aria-hidden="true"
                                         />
                                     ))}
@@ -731,9 +731,9 @@ export default function Home() {
                                                 : undefined
                                         }
                                         onClick={() => setActiveReviewIndex(index)}
-                                        className={`size-2.5 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                                        className={`size-2.5 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                                             index === activeReviewIndex
-                                                ? "bg-primary"
+                                                ? "bg-cta"
                                                 : "bg-border hover:bg-muted-foreground"
                                         }`}
                                     />

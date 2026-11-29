@@ -122,7 +122,7 @@ export default function OrderResult() {
                                     ? t("Preparing invoice...")
                                     : t("Download invoice")}
                             </Button>
-                            <Button asChild className="gap-2 px-4">
+                            <Button asChild variant="cta" className="gap-2 px-4">
                                 <Link
                                     to="/products"
                                     className="inline-flex items-center gap-2"
@@ -176,7 +176,7 @@ export default function OrderResult() {
                                 {t("Order number:")} {order.order_number}
                             </p>
                         )}
-                        <Button asChild className="mt-6">
+                        <Button asChild variant="cta" className="mt-6">
                             <Link to="/cart">{t("Return to cart")}</Link>
                         </Button>
                     </>

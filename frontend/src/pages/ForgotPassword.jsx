@@ -87,6 +87,7 @@ export default function ForgotPassword() {
 
                         <Button
                             type="submit"
+                            variant="cta"
                             className="w-full"
                             disabled={loading}
                         >

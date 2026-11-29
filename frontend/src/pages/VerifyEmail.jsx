@@ -119,6 +119,7 @@ export default function VerifyEmail() {
                 </CardHeader>
                 <CardContent>
                     <Button
+                        variant="cta"
                         className="w-full gap-2 px-4"
                         onClick={() => navigate("/products")}
                     >
@@ -180,6 +181,7 @@ export default function VerifyEmail() {
                             </div>
                             <Button
                                 type="submit"
+                                variant="cta"
                                 className="w-full"
                                 disabled={submitting || code.length !== 6}
                             >
@@ -213,7 +215,7 @@ export default function VerifyEmail() {
                     Wrong account?{" "}
                     <Link
                         to="/login"
-                        className="font-medium text-primary underline-offset-4 hover:underline"
+                        className="font-medium text-cta hover:text-cta-hover underline-offset-4 hover:underline"
                     >
                         Sign in with another account
                     </Link>

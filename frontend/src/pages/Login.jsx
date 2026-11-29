@@ -89,7 +89,7 @@ export default function Login() {
                             <Label htmlFor="password">{t("Password")}</Label>
                             <Link
                                 to="/forgot-password"
-                                className="text-sm text-primary underline-offset-4 hover:underline"
+                                className="text-sm text-cta hover:text-cta-hover underline-offset-4 hover:underline"
                             >
                                 {t("Forgot password?")}
                             </Link>
@@ -104,7 +104,7 @@ export default function Login() {
                         />
                     </div>
 
-                    <Button type="submit" className="w-full" disabled={loading}>
+                    <Button type="submit" variant="cta" className="w-full" disabled={loading}>
                         {loading && <LoaderCircle className="animate-spin" />}
                         {t("Sign In")}
                     </Button>
@@ -124,7 +124,7 @@ export default function Login() {
                     {t("Don't have an account?")}{" "}
                     <Link
                         to="/register"
-                        className="font-medium text-primary underline-offset-4 hover:underline"
+                        className="font-medium text-cta hover:text-cta-hover underline-offset-4 hover:underline"
                     >
                         {t("Sign up")}
                     </Link>

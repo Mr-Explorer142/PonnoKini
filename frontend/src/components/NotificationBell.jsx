@@ -147,11 +147,12 @@ function NotificationBellContent() {
                 aria-expanded={open}
                 aria-haspopup="dialog"
                 onClick={() => setOpen((value) => !value)}
+                className="hover:bg-sidebar-accent hover:text-sidebar-foreground"
             >
                 <span className="relative">
                     <Bell aria-hidden="true" />
                     {unreadCount > 0 && (
-                        <span className="absolute -top-2 -right-3 flex size-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] text-destructive-foreground">
+                        <span className="absolute -top-2 -right-3 flex size-5 min-w-5 items-center justify-center rounded-full bg-cta px-1 text-[10px] text-cta-foreground">
                             {unreadCount > 99 ? "99+" : unreadCount}
                         </span>
                     )}
@@ -179,7 +180,7 @@ function NotificationBellContent() {
                                 type="button"
                                 variant="ghost"
                                 size="icon"
-                                className="size-8 sm:size-9"
+                                className="size-8 sm:size-9 aria-pressed:text-cta"
                                 aria-label={t(
                                     soundEnabled
                                         ? "Disable notification sound"
@@ -202,7 +203,7 @@ function NotificationBellContent() {
                             {unreadCount > 0 && (
                                 <button
                                     type="button"
-                                    className="rounded px-2 py-1 text-xs font-medium text-primary hover:bg-muted"
+                                    className="rounded px-2 py-1 text-xs font-medium text-cta hover:bg-muted hover:text-cta-hover"
                                     onClick={() => void markAllAsRead()}
                                 >
                                     {t("Mark all as read")}
@@ -244,12 +245,12 @@ function NotificationBellContent() {
                                     <article
                                         key={notification.id}
                                         className={`border-b border-border px-4 py-3 text-sm last:border-b-0 ${
-                                            notification.read_at ? "" : "bg-primary/5"
+                                            notification.read_at ? "" : "bg-accent-soft"
                                         }`}
                                     >
                                         <Link
                                             to={notification.data.url || "/orders"}
-                                            className="flex items-start gap-2 hover:text-primary"
+                                            className="flex items-start gap-2 hover:text-cta"
                                             onClick={() => {
                                                 setOpen(false);
                                                 markRead();
@@ -258,7 +259,7 @@ function NotificationBellContent() {
                                             {!notification.read_at && (
                                                 <span
                                                     aria-label={t("Unread")}
-                                                    className="mt-1.5 size-2 shrink-0 rounded-full bg-primary"
+                                                    className="mt-1.5 size-2 shrink-0 rounded-full bg-cta"
                                                 />
                                             )}
                                             <span className="min-w-0 flex-1">
@@ -275,7 +276,7 @@ function NotificationBellContent() {
                                         {notification.data.order_id && (
                                             <Link
                                                 to={`/orders/${notification.data.order_id}/track`}
-                                                className="mt-2 inline-flex font-medium text-primary hover:underline"
+                                                className="mt-2 inline-flex font-medium text-cta hover:text-cta-hover hover:underline"
                                                 onClick={() => {
                                                     setOpen(false);
                                                     markRead();

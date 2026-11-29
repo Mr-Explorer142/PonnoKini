@@ -74,7 +74,7 @@ export default function ResetPassword() {
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <Button asChild className="w-full">
+                    <Button asChild variant="cta" className="w-full">
                         <Link to="/forgot-password">{t("Request a new link")}</Link>
                     </Button>
                 </CardContent>
@@ -136,7 +136,7 @@ export default function ResetPassword() {
                         />
                     </div>
 
-                    <Button type="submit" className="w-full" disabled={loading}>
+                    <Button type="submit" variant="cta" className="w-full" disabled={loading}>
                         {loading && <LoaderCircle className="animate-spin" />}
                         {t("Reset password")}
                     </Button>

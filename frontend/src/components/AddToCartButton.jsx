@@ -30,6 +30,7 @@ export default function AddToCartButton({
     return (
         <Button
             type="button"
+            variant="cta"
             size={size}
             className={className}
             onClick={handleAdd}

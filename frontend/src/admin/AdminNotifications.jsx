@@ -118,6 +118,7 @@ export default function AdminNotifications() {
                         <Button
                             type="button"
                             variant="outline"
+                            className="aria-pressed:border-cta aria-pressed:text-cta"
                             aria-pressed={soundEnabled}
                             aria-label={
                                 soundEnabled
@@ -162,7 +163,7 @@ export default function AdminNotifications() {
                                     className={`mt-1.5 size-2 shrink-0 rounded-full ${
                                         notification.read_at
                                             ? "bg-transparent"
-                                            : "bg-primary"
+                                            : "bg-cta"
                                     }`}
                                     aria-hidden="true"
                                 />
@@ -183,7 +184,7 @@ export default function AdminNotifications() {
                             <div
                                 key={notification.id}
                                 className={`px-4 py-4 ${
-                                    notification.read_at ? "" : "bg-primary/5"
+                                    notification.read_at ? "" : "bg-accent-soft"
                                 }`}
                             >
                                 {notification.data.url ? (

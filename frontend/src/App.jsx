@@ -69,6 +69,9 @@ function App() {
     useLayoutEffect(() => {
         document.documentElement.classList.toggle("dark", theme === "dark");
         document.documentElement.style.colorScheme = theme;
+        document
+            .querySelector('meta[name="theme-color"]')
+            ?.setAttribute("content", theme === "dark" ? "#0B0F14" : "#FFFFFF");
     }, [theme]);
 
     // Restore the user from /me on page load

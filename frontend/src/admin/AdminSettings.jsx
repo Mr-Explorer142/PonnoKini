@@ -39,7 +39,7 @@ export default function AdminSettings({
                         <Button
                             type="button"
                             variant="outline"
-                            className="mt-4"
+                            className="mt-4 aria-pressed:border-cta aria-pressed:text-cta"
                             aria-pressed={isDark}
                             onClick={onToggleTheme}
                         >
@@ -77,7 +77,7 @@ export default function AdminSettings({
                                 <Button
                                     key={code}
                                     type="button"
-                                    variant={language === code ? "secondary" : "outline"}
+                                    variant={language === code ? "cta" : "outline"}
                                     aria-pressed={language === code}
                                     onClick={() => setLanguage(code)}
                                 >

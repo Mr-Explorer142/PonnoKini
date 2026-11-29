@@ -210,7 +210,7 @@ export default function AdminUsers() {
                             />
                         </label>
                         <div className="flex flex-wrap gap-2 pt-1">
-                            <Button type="submit" disabled={verifying}>
+                            <Button type="submit" variant="cta" disabled={verifying}>
                                 {verifying ? "Verifying..." : "Verify email"}
                             </Button>
                             <Button
@@ -320,7 +320,7 @@ export default function AdminUsers() {
                             </label>
                         </div>
                         <div className="flex flex-wrap gap-2 pt-1">
-                            <Button type="submit" disabled={creating}>
+                            <Button type="submit" variant="cta" disabled={creating}>
                                 {creating ? "Creating account..." : "Create account"}
                             </Button>
                             <Button
@@ -404,7 +404,7 @@ export default function AdminUsers() {
                                                 {user.email_verified_at ? (
                                                     <span className="text-success">Verified</span>
                                                 ) : (
-                                                    <span className="text-amber-700 dark:text-amber-400">Unverified</span>
+                                                    <span className="text-warning-foreground dark:text-warning">Unverified</span>
                                                 )}
                                             </td>
                                             <td className="px-4 py-3 text-muted-foreground">{formatDate(user.created_at)}</td>

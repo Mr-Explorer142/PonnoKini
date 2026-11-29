@@ -203,7 +203,7 @@ export default function ProductCatalog() {
     return (
         <div className="space-y-8 pb-10">
             <header className="space-y-3">
-                <p className="text-sm font-semibold tracking-wide text-primary uppercase">
+                <p className="text-sm font-semibold tracking-wide text-cta uppercase">
                     {t("PonnoKini collection")}
                 </p>
                 <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">

@@ -33,7 +33,7 @@ function ProductImage({ product }) {
                 />
             ) : (
                 <PackageOpen
-                    className="size-20 text-primary/40"
+                    className="size-20 text-muted-foreground/40"
                     aria-hidden="true"
                 />
             )}
@@ -262,7 +262,7 @@ export default function ProductDetail() {
         <div className="space-y-14 pb-10">
             <Link
                 to="/products"
-                className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
+                className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-cta"
             >
                 <ArrowLeft className="size-4" aria-hidden="true" />
                 {t("Back to catalog")}
@@ -273,7 +273,7 @@ export default function ProductDetail() {
 
                 <div className="flex flex-row flex-wrap items-center gap-3 lg:py-4">
                     {product.category?.name && (
-                        <p className="text-sm font-semibold tracking-wide text-primary uppercase">
+                        <p className="text-sm font-semibold tracking-wide text-cta uppercase">
                             {t(product.category.name)}
                         </p>
                     )}
@@ -281,7 +281,7 @@ export default function ProductDetail() {
                         {product.name}
                     </h1>
                     <div className="flex flex-wrap items-center gap-4">
-                        <p className="text-2xl font-bold text-primary">
+                        <p className="text-2xl font-bold text-foreground">
                             {formatPrice(product.discount_price ?? product.price)}
                         </p>
                         {product.discount_price !== null &&
@@ -293,7 +293,7 @@ export default function ProductDetail() {
                         {Number(product.average_rating) > 0 && (
                             <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
                                 <Star
-                                    className="size-4 fill-amber-400 text-amber-400"
+                                    className="size-4 fill-accent text-accent"
                                     aria-hidden="true"
                                 />
                                 {Number(product.average_rating).toFixed(1)}
@@ -339,7 +339,7 @@ export default function ProductDetail() {
                 <section aria-labelledby="reviews-heading" className="space-y-5">
                     <div className="flex items-start gap-3">
                         <Star
-                            className="mt-1 size-5 shrink-0 fill-amber-400 text-amber-400"
+                            className="mt-1 size-5 shrink-0 fill-accent text-accent"
                             aria-hidden="true"
                         />
                         <div>
@@ -372,10 +372,10 @@ export default function ProductDetail() {
                                             />
                                             <label
                                                 htmlFor={`rating-${id}-${value}`}
-                                                className="inline-flex cursor-pointer rounded-sm p-1 text-muted-foreground transition-colors hover:text-amber-400 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring"
+                                                className="inline-flex cursor-pointer rounded-sm p-1 text-muted-foreground transition-colors hover:text-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring"
                                             >
                                                 <Star
-                                                    className={`size-7 ${Number(rating) >= value ? "fill-amber-400 text-amber-400" : ""}`}
+                                                    className={`size-7 ${Number(rating) >= value ? "fill-accent text-accent" : ""}`}
                                                     aria-hidden="true"
                                                 />
                                             </label>
@@ -395,7 +395,7 @@ export default function ProductDetail() {
                             </label>
                             {reviewError && <p role="alert" className="text-sm text-destructive">{reviewError}</p>}
                             {reviewNotice && <p role="status" className="text-sm text-success">{reviewNotice}</p>}
-                            <Button type="submit" disabled={reviewSubmitting}>
+                            <Button type="submit" variant="cta" disabled={reviewSubmitting}>
                                 <Send aria-hidden="true" />
                                 {reviewSubmitting ? t("Submitting...") : t("Submit review")}
                             </Button>
@@ -406,11 +406,11 @@ export default function ProductDetail() {
                     ) : (
                         <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
                             {t("Verify your email before submitting a review or question.")}{" "}
-                            <Link className="font-medium text-primary underline" to="/verify-email">{t("Verify email")}</Link>
+                            <Link className="font-medium text-cta hover:text-cta-hover underline" to="/verify-email">{t("Verify email")}</Link>
                         </p>
                     ) : (
                         <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
-                            <Link className="font-medium text-primary underline" to="/login">{t("Log in")}</Link>
+                            <Link className="font-medium text-cta hover:text-cta-hover underline" to="/login">{t("Log in")}</Link>
                             {" "}{t("to submit a review.")}
                         </p>
                     )}
@@ -427,7 +427,7 @@ export default function ProductDetail() {
                                         {Array.from({ length: 5 }, (_, index) => (
                                             <Star
                                                 key={index}
-                                                className={`size-4 ${index < Number(review.rating) ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40"}`}
+                                                className={`size-4 ${index < Number(review.rating) ? "fill-accent text-accent" : "text-border"}`}
                                                 aria-hidden="true"
                                             />
                                         ))}
@@ -479,7 +479,7 @@ export default function ProductDetail() {
                             </label>
                             {questionError && <p role="alert" className="text-sm text-destructive">{questionError}</p>}
                             {questionNotice && <p role="status" className="text-sm text-success">{questionNotice}</p>}
-                            <Button type="submit" disabled={questionSubmitting}>
+                            <Button type="submit" variant="cta" disabled={questionSubmitting}>
                                 <Send aria-hidden="true" />
                                 {questionSubmitting ? t("Sending...") : t("Send question")}
                             </Button>
@@ -487,11 +487,11 @@ export default function ProductDetail() {
                     ) : (
                         <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
                             {t("Verify your email before submitting a review or question.")}{" "}
-                            <Link className="font-medium text-primary underline" to="/verify-email">{t("Verify email")}</Link>
+                            <Link className="font-medium text-cta hover:text-cta-hover underline" to="/verify-email">{t("Verify email")}</Link>
                         </p>
                     ) : (
                         <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
-                            <Link className="font-medium text-primary underline" to="/login">{t("Log in")}</Link>
+                            <Link className="font-medium text-cta hover:text-cta-hover underline" to="/login">{t("Log in")}</Link>
                             {" "}{t("to ask a question.")}
                         </p>
                     )}
@@ -507,7 +507,7 @@ export default function ProductDetail() {
                                     <p className="whitespace-pre-wrap text-sm">{question.question}</p>
                                     {question.answer ? (
                                         <div className="rounded-lg bg-muted/50 p-4">
-                                            <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                                            <p className="text-xs font-semibold uppercase tracking-wide text-cta">
                                                 {t("Answer from PonnoKini")}
                                             </p>
                                             <p className="mt-2 whitespace-pre-wrap text-sm">{question.answer}</p>

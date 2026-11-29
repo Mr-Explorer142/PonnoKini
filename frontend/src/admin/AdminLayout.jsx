@@ -106,10 +106,10 @@ export default function AdminLayout() {
 
     return (
         <div className="min-h-screen bg-muted/40 lg:flex">
-            <aside className="border-b border-border bg-card lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:border-r lg:border-b-0">
+            <aside className="border-b border-sidebar-border bg-sidebar text-sidebar-foreground lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:border-r lg:border-b-0">
                 <div className="flex items-center justify-between px-5 py-5 lg:block">
                     <div>
-                        <Logo className="h-8 w-auto" />
+                        <Logo className="h-8 w-auto" inverse />
                         <h1 className="mt-2 text-lg font-bold">
                             Admin workspace
                         </h1>
@@ -119,7 +119,7 @@ export default function AdminLayout() {
                                     src={user?.avatar ?? undefined}
                                     alt={user?.name ?? "Admin"}
                                 />
-                                <AvatarFallback className="bg-secondary text-xs font-semibold text-secondary-foreground">
+                                <AvatarFallback className="bg-sidebar-accent text-xs font-semibold text-sidebar-foreground">
                                     {user?.name
                                         ?.split(/\s+/)
                                         .filter(Boolean)
@@ -132,7 +132,7 @@ export default function AdminLayout() {
                                 <p className="truncate text-sm font-medium">
                                     {user?.name}
                                 </p>
-                                <p className="truncate text-xs text-muted-foreground">
+                                <p className="truncate text-xs text-sidebar-foreground/70">
                                     {user?.email}
                                 </p>
                             </div>
@@ -146,8 +146,8 @@ export default function AdminLayout() {
                             className={({ isActive }) =>
                                 `inline-flex size-9 items-center justify-center rounded-lg ${
                                     isActive
-                                        ? "bg-primary text-primary-foreground"
-                                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                        ? "bg-cta text-cta-foreground"
+                                        : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
                                 }`
                             }
                         >
@@ -156,7 +156,7 @@ export default function AdminLayout() {
                         <button
                             type="button"
                             onClick={handleLogout}
-                            className="cursor-pointer inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted"
+                            className="cursor-pointer inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
                         >
                             <LogOut className="size-4" />
                             Sign out
@@ -175,8 +175,8 @@ export default function AdminLayout() {
                             className={({ isActive }) =>
                                 `flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                                     isActive
-                                        ? "bg-primary text-primary-foreground"
-                                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                        ? "bg-cta text-cta-foreground"
+                                        : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
                                 }`
                             }
                         >
@@ -185,8 +185,8 @@ export default function AdminLayout() {
                         </NavLink>
                     ))}
                 </nav>
-                <section className="border-t border-border px-3 py-3 lg:mt-3">
-                    <h2 className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <section className="border-t border-sidebar-border px-3 py-3 lg:mt-3">
+                    <h2 className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-sidebar-foreground/70">
                         Updates
                     </h2>
                     <nav aria-label="Admin updates" className="space-y-1">
@@ -198,15 +198,15 @@ export default function AdminLayout() {
                                 className={({ isActive }) =>
                                     `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                                         isActive
-                                            ? "bg-primary text-primary-foreground"
-                                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                            ? "bg-cta text-cta-foreground"
+                                            : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
                                     }`
                                 }
                             >
                                 <Icon className="size-4" />
                                 <span className="flex-1">{label}</span>
                                 {unreadNotifications > 0 && (
-                                    <span className="flex min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 py-0.5 text-[10px] leading-none text-destructive-foreground">
+                                    <span className="flex min-w-5 items-center justify-center rounded-full bg-cta px-1.5 py-0.5 text-[10px] leading-none text-cta-foreground">
                                         {unreadNotifications > 99
                                             ? "99+"
                                             : unreadNotifications}
@@ -224,14 +224,14 @@ export default function AdminLayout() {
                         </p>
                     )}
                 </section>
-                <div className="hidden border-t border-border px-5 py-4 lg:absolute lg:right-0 lg:bottom-0 lg:left-0 lg:block">
+                <div className="hidden border-t border-sidebar-border px-5 py-4 lg:absolute lg:right-0 lg:bottom-0 lg:left-0 lg:block">
                     <div className="flex min-w-0 items-center gap-3">
                         <Avatar className="size-9">
                             <AvatarImage
                                 src={user?.avatar ?? undefined}
                                 alt={user?.name ?? "Admin"}
                             />
-                            <AvatarFallback className="bg-secondary text-xs font-semibold text-secondary-foreground">
+                            <AvatarFallback className="bg-sidebar-accent text-xs font-semibold text-sidebar-foreground">
                                 {user?.name
                                     ?.split(/\s+/)
                                     .filter(Boolean)
@@ -244,7 +244,7 @@ export default function AdminLayout() {
                             <p className="truncate text-sm font-medium">
                                 {user?.name}
                             </p>
-                            <p className="truncate text-xs text-muted-foreground">
+                            <p className="truncate text-xs text-sidebar-foreground/70">
                                 {user?.email}
                             </p>
                         </div>
@@ -255,8 +255,8 @@ export default function AdminLayout() {
                             className={({ isActive }) =>
                                 `inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm ${
                                     isActive
-                                        ? "bg-primary/10 text-primary"
-                                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                        ? "bg-cta/15 text-accent"
+                                        : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
                                 }`
                             }
                         >
@@ -266,7 +266,7 @@ export default function AdminLayout() {
                         <button
                             type="button"
                             onClick={handleLogout}
-                            className="cursor-pointer inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+                            className="cursor-pointer inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
                         >
                             <LogOut className="size-4" />
                             Sign out

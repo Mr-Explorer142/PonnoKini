@@ -94,7 +94,7 @@ export default function AdminDashboard() {
                                                 {product.category?.name ?? "Uncategorized"}
                                             </p>
                                         </div>
-                                        <span className="rounded-full bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-400">
+                                        <span className="rounded-full bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning-foreground dark:text-warning">
                                             {product.stock} left
                                         </span>
                                     </div>

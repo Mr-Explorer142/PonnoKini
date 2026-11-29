@@ -11,7 +11,7 @@ function ProductImage({ product }) {
     const [imageFailed, setImageFailed] = useState(false);
 
     return (
-        <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-secondary/60">
+        <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-muted">
             {product.image_url && !imageFailed ? (
                 <img
                     src={product.image_url}
@@ -22,7 +22,7 @@ function ProductImage({ product }) {
                 />
             ) : (
                 <PackageOpen
-                    className="size-12 text-primary/50"
+                    className="size-12 text-muted-foreground/50"
                     aria-hidden="true"
                 />
             )}
@@ -32,15 +32,15 @@ function ProductImage({ product }) {
 
 export default function ProductCard({ product, badge }) {
     return (
-        <article className="group min-w-0 overflow-hidden rounded-2xl border border-border bg-card transition-shadow hover:shadow-lg hover:shadow-orange-950/5">
+        <article className="group min-w-0 overflow-hidden rounded-2xl border border-border bg-card transition-shadow hover:shadow-lg hover:shadow-foreground/5">
             <Link
                 to={`/products/${product.id}`}
-                className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
                 <div className="relative">
                     <ProductImage product={product} />
                     {badge && (
-                        <span className="absolute top-3 left-3 rounded-full bg-background/95 px-3 py-1 text-xs font-semibold text-primary shadow-sm">
+                        <span className="absolute top-3 left-3 rounded-full bg-cta px-3 py-1 text-xs font-semibold text-cta-foreground shadow-sm">
                             {badge}
                         </span>
                     )}
@@ -56,7 +56,7 @@ export default function ProductCard({ product, badge }) {
                     </h3>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="flex flex-wrap items-baseline gap-2">
-                            <span className="font-bold text-primary">
+                            <span className="font-bold text-foreground">
                                 {formatPrice(product.discount_price ?? product.price)}
                             </span>
                             {product.discount_price !== null &&
@@ -69,7 +69,7 @@ export default function ProductCard({ product, badge }) {
                         {Number(product.average_rating) > 0 && (
                             <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                                 <Star
-                                    className="size-3.5 fill-amber-400 text-amber-400"
+                                    className="size-3.5 fill-accent text-accent"
                                     aria-hidden="true"
                                 />
                                 {Number(product.average_rating).toFixed(1)}
