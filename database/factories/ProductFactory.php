@@ -13,15 +13,49 @@ use Illuminate\Support\Str;
 class ProductFactory extends Factory
 {
     /**
-     * Realistic product names per category.
-     * Keys must match the names in CategoryFactory exactly.
+     * Names available per category. Keys must match CategoryFactory exactly.
      */
     private const CATALOG = [
-        'Hand Painted Wear' => ['Cotton Saree', 'Khadi Kurti', 'Painted T-Shirt', 'Cotton Dupatta', 'Khadi Panjabi'],
-        'Crochet Wear' => ['Crochet Top', 'Crochet Cardigan', 'Crochet Shawl', 'Crochet Sweater'],
-        'Bags & Pouches' => ['Painted Tote Bag', 'Crochet Shoulder Bag', 'Canvas Pouch', 'Crochet Market Bag'],
-        'Home Decor' => ['Crochet Coaster Set', 'Wall Hanging', 'Table Runner', 'Cushion Cover'],
-        'Accessories & Gifts' => ['Crochet Hair Clips', 'Yarn Keychain', 'Crochet Scrunchie', 'Amigurumi Toy'],
+        'Electronics' => [
+            'Wireless Bluetooth Earbuds',
+            '20000mAh Power Bank',
+            'Smart Fitness Band',
+            'Portable Bluetooth Speaker',
+            '65W USB-C Fast Charger',
+            'Wireless Mouse',
+        ],
+        'Home & Kitchen' => [
+            'Non-Stick Frying Pan',
+            'Electric Kettle 1.8L',
+            'Stainless Steel Water Bottle',
+            'Glass Food Storage Set',
+            'Cotton Bedsheet Set',
+            'Hand Blender',
+        ],
+        'Beauty & Personal Care' => [
+            'Vitamin C Face Serum',
+            'Sunscreen SPF 50',
+            'Herbal Shampoo',
+            'Moisturizing Cream',
+            'Electric Beard Trimmer',
+            'Hair Dryer',
+        ],
+        'Books & Stationery' => [
+            'A5 Dotted Journal',
+            'Gel Pen Set (12 pcs)',
+            'A4 Sketchbook',
+            'Highlighter Set',
+            'Scientific Calculator',
+            'Desk Organizer',
+        ],
+        'Sports & Outdoors' => [
+            'Yoga Mat',
+            'Adjustable Dumbbell Set',
+            'Skipping Rope',
+            'Resistance Bands Set',
+            'Camping Backpack 40L',
+            'Badminton Racket Set',
+        ],
     ];
 
     private const VARIANTS = ['', '', 'Pro', 'Mini', 'Plus', 'Lite'];
@@ -54,14 +88,15 @@ class ProductFactory extends Factory
 
         // Fallback for custom categories that aren't in the catalog above
         $base = $names ? fake()->randomElement($names) : ucfirst(fake()->words(2, true));
-        $name = trim($base . ' ' . fake()->randomElement(self::VARIANTS));
+        $name = trim($base.' '.fake()->randomElement(self::VARIANTS));
 
         return [
             'category_id' => $category->id,
             'name' => $name,
             // random suffix keeps the unique slug from colliding on repeated names
-            'slug' => Str::slug($name) . '-' . Str::lower(Str::random(5)),
-            'description' => "A reliable {$name} from our {$category->name} collection. Great value and built to last.",
+            'slug' => Str::slug($name).'-'.Str::lower(Str::random(5)),
+            'description' => "A dependable {$name} from our {$category->name} collection. Built for everyday use and listed with clear pricing and stock information.",
+            'image_path' => null,
         ];
     }
 }

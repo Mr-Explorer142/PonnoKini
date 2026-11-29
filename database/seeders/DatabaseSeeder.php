@@ -47,7 +47,7 @@ class DatabaseSeeder extends Seeder
             $customer->assignRole($customerRole);
         }
 
-        // 3. Seed the handmade catalog after users and roles.
+        // 3. Seed the general mixed catalog after users and roles.
         $this->call([
             CategorySeeder::class,
             ProductSeeder::class,

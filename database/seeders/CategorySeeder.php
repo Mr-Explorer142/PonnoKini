@@ -4,25 +4,33 @@ namespace Database\Seeders;
 
 use App\Models\Category;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 
 class CategorySeeder extends Seeder
 {
-    public const NAMES = [
-        'Hand Painted Wear',
-        'Crochet Wear',
-        'Bags & Pouches',
-        'Home Decor',
-        'Accessories & Gifts',
+    /**
+     * Fixed IDs keep existing /products?category_id=N links valid.
+     */
+    private const CATEGORIES = [
+        ['id' => 1, 'name' => 'Electronics', 'slug' => 'electronics'],
+        ['id' => 2, 'name' => 'Home & Kitchen', 'slug' => 'home-kitchen'],
+        ['id' => 3, 'name' => 'Beauty & Personal Care', 'slug' => 'beauty-personal-care'],
+        ['id' => 4, 'name' => 'Books & Stationery', 'slug' => 'books-stationery'],
+        ['id' => 5, 'name' => 'Sports & Outdoors', 'slug' => 'sports-outdoors'],
     ];
 
     public function run(): void
     {
-        foreach (self::NAMES as $name) {
-            Category::updateOrCreate(
-                ['slug' => Str::slug($name)],
-                ['name' => $name],
-            );
-        }
+        DB::transaction(function () {
+            foreach (self::CATEGORIES as $category) {
+                Category::updateOrCreate(
+                    ['id' => $category['id']],
+                    [
+                        'name' => $category['name'],
+                        'slug' => $category['slug'],
+                    ],
+                );
+            }
+        });
     }
 }

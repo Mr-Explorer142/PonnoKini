@@ -19,15 +19,15 @@ class CategoryFactory extends Factory
     public function definition(): array
     {
         $name = fake()->unique()->randomElement([
-            'Hand Painted Wear',
-            'Crochet Wear',
-            'Bags & Pouches',
-            'Home Decor',
-            'Accessories & Gifts',
+            'Electronics',
+            'Home & Kitchen',
+            'Beauty & Personal Care',
+            'Books & Stationery',
+            'Sports & Outdoors',
         ]);
 
         return [
-            'name' => ucfirst($name),
+            'name' => $name,
             'slug' => Str::slug($name),
         ];
     }
