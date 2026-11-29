@@ -2,19 +2,19 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
     ArrowRight,
+    BookOpen,
     Check,
     ChevronLeft,
     ChevronRight,
+    Cpu,
+    Dumbbell,
     HeartHandshake,
     House,
-    Gift,
-    Palette,
     RefreshCw,
     ShieldCheck,
     ShoppingBag,
     Sparkles,
     Star,
-    Shirt,
     Truck,
 } from "lucide-react";
 import api from "@/api/axios";
@@ -27,50 +27,39 @@ import { Button } from "@/components/ui/button";
 import ProductCard from "@/components/ProductCard";
 import { t } from "@/i18n";
 
+const CATEGORY_HERO_IMAGES = {
+    electronics:
+        "https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=1600&q=85",
+    "home-kitchen":
+        "https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&w=1600&q=85",
+    "beauty-personal-care":
+        "https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=1600&q=85",
+    "books-stationery":
+        "https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=1600&q=85",
+    "sports-outdoors":
+        "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=1600&q=85",
+};
+
 const fallbackHeroSlides = [
-    {
-        id: "painted-saree",
-        name: "Alpona Cotton Saree",
-        category: "Hand Painted Wear",
-        image: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=85",
-        to: "/products",
-    },
-    {
-        id: "crochet-cardigan",
-        name: "Cloud Puff Stitch Cardigan",
-        category: "Crochet Wear",
-        image: "https://images.unsplash.com/photo-1610652492500-ded49ceeb378?auto=format&fit=crop&w=1200&q=85",
-        to: "/products",
-    },
-    {
-        id: "canvas-tote",
-        name: "Krishnochura Painted Canvas Tote",
-        category: "Bags & Pouches",
-        image: "https://images.unsplash.com/photo-1594223274512-ad4803739b7c?auto=format&fit=crop&w=1200&q=85",
-        to: "/products",
-    },
-    {
-        id: "wall-hanging",
-        name: "Sunrise Arch Wall Hanging",
-        category: "Home Decor",
-        image: "https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=85",
-        to: "/products",
-    },
-    {
-        id: "amigurumi-bear",
-        name: "Momo the Crochet Bear",
-        category: "Accessories & Gifts",
-        image: "https://images.unsplash.com/photo-1559454403-b8fb88521f11?auto=format&fit=crop&w=1200&q=85",
-        to: "/products",
-    },
-];
+    ["electronics", "Electronics", 1],
+    ["home-kitchen", "Home & Kitchen", 2],
+    ["beauty-personal-care", "Beauty & Personal Care", 3],
+    ["books-stationery", "Books & Stationery", 4],
+    ["sports-outdoors", "Sports & Outdoors", 5],
+].map(([slug, name, id]) => ({
+    id: slug,
+    name,
+    category: name,
+    image: CATEGORY_HERO_IMAGES[slug],
+    to: `/products?category_id=${id}`,
+}));
 
 const categoryIcons = [
-    { match: /hand painted/, icon: Palette },
-    { match: /crochet wear/, icon: Shirt },
-    { match: /bag|pouch/, icon: ShoppingBag },
-    { match: /home|decor/, icon: House },
-    { match: /accessor|gift/, icon: Gift },
+    { match: /electronics/, icon: Cpu },
+    { match: /home|kitchen/, icon: House },
+    { match: /beauty|personal|care/, icon: Sparkles },
+    { match: /books|stationery/, icon: BookOpen },
+    { match: /sports|outdoors/, icon: Dumbbell },
 ];
 
 const customerBenefits = [
@@ -183,27 +172,20 @@ export default function Home() {
         reviews: true,
     });
     const [errors, setErrors] = useState({});
-    const heroSlides = [
-        ...new Map(
-            [...bestSellers, ...newDrops]
-                .filter((product) => product.image_url)
-                .map((product) => [product.id, product]),
-        ).values(),
-    ]
+    const categoryHeroSlides = categories
         .slice(0, fallbackHeroSlides.length)
-        .map((product) => ({
-            id: product.id,
-            name: product.name,
-            category: product.category?.name ?? t("Customer favorites"),
-            image: product.image_url,
-            to: `/products/${product.id}`,
+        .map((category) => ({
+            id: category.id,
+            name: category.name,
+            category: category.name,
+            image:
+                CATEGORY_HERO_IMAGES[category.slug] ??
+                CATEGORY_HERO_IMAGES.electronics,
+            to: `/products?category_id=${category.id}`,
         }));
-    heroSlides.push(
-        ...fallbackHeroSlides.slice(
-            0,
-            fallbackHeroSlides.length - heroSlides.length,
-        ),
-    );
+    const heroSlides = categoryHeroSlides.length
+        ? categoryHeroSlides
+        : fallbackHeroSlides;
 
     useEffect(() => {
         if (
@@ -291,61 +273,7 @@ export default function Home() {
     return (
         <div className="space-y-14 pb-8 sm:space-y-20">
             <section
-                className="relative isolate overflow-hidden rounded-[2rem] border border-border bg-foreground shadow-sm"
-                style={{
-                    backgroundImage: `url(${heroSlides[activeHeroSlide].image})`,
-                    backgroundPosition: "center",
-                    backgroundSize: "cover",
-                }}
-            >
-                <div className="absolute inset-0 bg-foreground/65" />
-                <div className="relative grid min-h-[30rem] items-end gap-8 p-6 text-background sm:p-10 lg:min-h-[34rem] lg:grid-cols-[1fr_auto] lg:p-14">
-                    <div className="max-w-xl self-center">
-                        <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-background/30 bg-background/15 px-3 py-1.5 text-xs font-semibold tracking-wide text-background backdrop-blur-sm">
-                            <Sparkles className="size-4" aria-hidden="true" />
-                            {t("Handmade for everyday living")}
-                        </p>
-                        <h1 className="max-w-xl text-4xl leading-[1.02] font-bold tracking-tight sm:text-6xl lg:text-7xl">
-                            {t("Discover what you'll love.")}
-                        </h1>
-                        <p className="mt-5 max-w-md text-base leading-relaxed text-background/80 sm:text-lg">
-                            {t("Hand painted clothes and crochet pieces made slowly, thoughtfully, and just for your everyday.")}
-                        </p>
-                        <Button asChild size="lg" className="mt-7 h-11 rounded-full px-6 text-sm">
-                            <Link to="/products" className="inline-flex items-center gap-2">
-                                {t("Shop now")}
-                                <ArrowRight className="size-4" aria-hidden="true" />
-                            </Link>
-                        </Button>
-                    </div>
-                    <div className="w-full max-w-sm self-end rounded-2xl border border-background/30 bg-background/90 p-4 text-foreground shadow-sm backdrop-blur-sm sm:p-5 lg:max-w-xs">
-                        <div className="flex items-start justify-between gap-4">
-                            <div>
-                                <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t("Made with care")}</p>
-                                <p className="mt-1 text-3xl font-bold tracking-tight">100%</p>
-                                <p className="text-sm text-muted-foreground">{t("handmade pieces")}</p>
-                            </div>
-                            <Check className="size-5 text-accent" aria-hidden="true" />
-                        </div>
-                        <div className="mt-4 grid grid-cols-2 gap-2">
-                            {[
-                                ["Best sellers", "/products?sort=best_selling"],
-                                ["New drops", "/products?sort=latest"],
-                                ["Highest rated", "/products?sort=rating"],
-                                ["Flash sale", "/products"],
-                            ].map(([label, href]) => (
-                                <Link key={label} to={href} className="flex items-center justify-between rounded-lg border border-border bg-secondary px-3 py-2 text-xs font-semibold transition-colors hover:bg-accent hover:text-accent-foreground">
-                                    {t(label)}
-                                    <ArrowRight className="size-3" aria-hidden="true" />
-                                </Link>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <section
-                className="relative isolate hidden overflow-hidden rounded-[2rem] border border-border bg-secondary px-4 py-5 shadow-sm sm:px-7 sm:py-7 lg:px-9 lg:py-9"
+                className="relative isolate overflow-hidden rounded-[2rem] border border-border bg-card shadow-sm"
                 onMouseEnter={() => setHeroPaused(true)}
                 onMouseLeave={() => setHeroPaused(false)}
                 onFocus={() => setHeroPaused(true)}
@@ -355,9 +283,11 @@ export default function Home() {
                     }
                 }}
             >
-                <div className="grid items-center gap-7 lg:grid-cols-[0.9fr_1.6fr] lg:gap-8">
-                    <div className="max-w-xl py-1">
-                        <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-[11px] font-semibold tracking-wide text-primary shadow-sm sm:text-xs">
+                <div className="pointer-events-none absolute -top-24 -right-24 size-80 rounded-full bg-primary/10 blur-3xl" />
+                <div className="pointer-events-none absolute -bottom-24 -left-16 size-72 rounded-full bg-accent/10 blur-3xl" />
+                <div className="relative grid gap-8 p-6 sm:p-9 lg:grid-cols-[0.85fr_1.35fr] lg:gap-10 lg:p-12">
+                    <div className="flex flex-col justify-center">
+                        <p className="mb-4 inline-flex w-fit items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-primary uppercase sm:text-xs">
                             <Sparkles className="size-4" aria-hidden="true" />
                             {t("Good finds, all in one place")}
                         </p>
@@ -365,177 +295,136 @@ export default function Home() {
                             {t("Discover what you'll love.")}
                         </h1>
                         <p className="mt-5 max-w-md text-base leading-relaxed text-muted-foreground sm:text-lg">
-                            {t("Hand painted clothes and crochet pieces made slowly, thoughtfully, and just for your everyday.")}
+                            {t("Explore everyday essentials across tech, home, beauty, books and outdoor gear.")}
                         </p>
-                        <Button
-                            asChild
-                            size="lg"
-                            className="mt-6 h-11 rounded-full px-6 text-sm shadow-sm transition-transform hover:-translate-y-0.5"
-                        >
-                            <Link
-                                to="/products"
-                                className="inline-flex items-center gap-2"
+                        <div className="mt-7 flex flex-wrap gap-3">
+                            <Button
+                                asChild
+                                size="lg"
+                                className="h-11 rounded-full px-6 text-sm shadow-sm transition-transform hover:-translate-y-0.5"
                             >
-                                {t("Shop now")}
-                                <ArrowRight
-                                    className="size-4"
-                                    aria-hidden="true"
-                                />
-                            </Link>
-                        </Button>
-                        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
+                                <Link to="/products" className="inline-flex items-center gap-2">
+                                    {t("Shop now")}
+                                    <ArrowRight className="size-4" aria-hidden="true" />
+                                </Link>
+                            </Button>
+                            <Button
+                                asChild
+                                variant="outline"
+                                size="lg"
+                                className="h-11 rounded-full px-6 text-sm"
+                            >
+                                <Link
+                                    to={heroSlides[activeHeroSlide].to}
+                                    className="inline-flex items-center gap-2"
+                                >
+                                    {t("Explore collection")}
+                                    <ArrowRight className="size-4" aria-hidden="true" />
+                                </Link>
+                            </Button>
+                        </div>
+                        <div className="mt-8 grid gap-3 text-sm text-muted-foreground sm:grid-cols-2">
                             <span className="inline-flex items-center gap-2">
-                                <Check
-                                    className="size-4 text-primary"
-                                    aria-hidden="true"
-                                />
+                                <Check className="size-4 text-primary" aria-hidden="true" />
                                 {t("Curated picks, delivered nationwide")}
                             </span>
                             <span className="inline-flex items-center gap-2">
-                                <ShieldCheck
-                                    className="size-4 text-primary"
-                                    aria-hidden="true"
-                                />
+                                <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
                                 {t("Secure digital payments")}
                             </span>
                         </div>
                     </div>
-                    <div className="grid items-stretch gap-3 sm:grid-cols-[1.4fr_0.6fr]">
-                        <div className="rounded-[1.5rem] border border-border bg-card p-2 shadow-sm sm:p-2.5">
-                            <div
-                                className="group relative overflow-hidden rounded-[1.3rem] bg-secondary"
-                                role="region"
-                                aria-roledescription="carousel"
-                                aria-label={t("Featured products")}
+
+                    <div
+                        className="group relative min-h-[22rem] overflow-hidden rounded-[1.5rem] border border-border bg-secondary shadow-sm sm:min-h-[28rem]"
+                        role="region"
+                        aria-roledescription="carousel"
+                        aria-label={t("Featured collections")}
+                    >
+                        <Link
+                            to={heroSlides[activeHeroSlide].to}
+                            className="relative block size-full overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-primary"
+                        >
+                            <img
+                                key={heroSlides[activeHeroSlide].id}
+                                src={heroSlides[activeHeroSlide].image}
+                                alt={heroSlides[activeHeroSlide].name}
+                                className="size-full object-cover transition-transform duration-700 group-hover:scale-105 motion-reduce:transition-none"
+                                fetchPriority="high"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                            <div className="absolute top-4 left-4 inline-flex items-center gap-2 rounded-full border border-white/40 bg-white/90 px-3 py-1.5 text-xs font-semibold text-foreground shadow-sm backdrop-blur-md">
+                                <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
+                                {t("Featured collection")}
+                            </div>
+                            <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 text-white sm:p-6">
+                                <div className="min-w-0">
+                                    <p className="mb-1 text-[11px] font-semibold tracking-[0.16em] text-white/75 uppercase">
+                                        {t(heroSlides[activeHeroSlide].category)}
+                                    </p>
+                                    <h2 className="line-clamp-2 text-xl font-semibold leading-snug sm:text-2xl">
+                                        {t(heroSlides[activeHeroSlide].name)}
+                                    </h2>
+                                </div>
+                                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/15 backdrop-blur-md">
+                                    <ArrowRight className="size-5" aria-hidden="true" />
+                                </span>
+                            </div>
+                        </Link>
+                        <div className="absolute top-4 right-4 flex items-center gap-2">
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="size-9 rounded-full border border-white/40 bg-white/15 text-white backdrop-blur-md hover:bg-white/25 hover:text-white"
+                                aria-label={t("Previous product")}
+                                onClick={() =>
+                                    setActiveHeroSlide(
+                                        (current) =>
+                                            (current - 1 + heroSlides.length) %
+                                            heroSlides.length,
+                                    )
+                                }
                             >
-                                <div className="aspect-[5/4] sm:aspect-[4/3]">
-                                    <Link
-                                        to={heroSlides[activeHeroSlide].to}
-                                        className="relative block size-full overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-primary"
-                                    >
-                                        <img
-                                            src={heroSlides[activeHeroSlide].image}
-                                            alt={heroSlides[activeHeroSlide].name}
-                                            className="size-full object-cover transition-transform duration-700 group-hover:scale-105 motion-reduce:transition-none"
-                                            fetchPriority="high"
-                                        />
-                                        <div className="absolute inset-0 bg-black/55" />
-                                        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 text-white sm:p-5">
-                                            <div className="min-w-0">
-                                                <p className="mb-1 text-[11px] font-semibold tracking-[0.16em] text-white/75 uppercase">
-                                                    {t(heroSlides[activeHeroSlide].category)}
-                                                </p>
-                                                <h2 className="line-clamp-2 text-lg font-semibold leading-snug sm:text-xl">
-                                                    {t(heroSlides[activeHeroSlide].name)}
-                                                </h2>
-                                            </div>
-                                            <span className="mb-0.5 flex size-10 shrink-0 items-center justify-center rounded-full bg-white/15 backdrop-blur-md">
-                                                <ArrowRight
-                                                    className="size-5"
-                                                    aria-hidden="true"
-                                                />
-                                            </span>
-                                        </div>
-                                    </Link>
-                                    <div className="absolute top-3 left-3 flex items-center gap-2 rounded-full border border-white/40 bg-white/90 px-3 py-1.5 text-xs font-semibold text-foreground shadow-sm backdrop-blur-md">
-                                        <Sparkles
-                                            className="size-3.5 text-primary"
-                                            aria-hidden="true"
-                                        />
-                                        {t("Featured finds")}
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="flex items-center justify-between gap-3 px-1 pt-3">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="icon"
-                                    className="size-9 shrink-0 rounded-full border-border bg-card"
-                                    aria-label={t("Previous product")}
-                                    onClick={() =>
-                                        setActiveHeroSlide(
-                                            (current) =>
-                                                (current - 1 + heroSlides.length) %
-                                                heroSlides.length,
-                                        )
-                                    }
-                                >
-                                    <ChevronLeft
-                                        className="size-4"
-                                        aria-hidden="true"
+                                <ChevronLeft className="size-4" aria-hidden="true" />
+                            </Button>
+                            <div className="flex items-center gap-1.5 rounded-full border border-white/40 bg-white/15 px-2.5 py-2 backdrop-blur-md">
+                                {heroSlides.map((slide, index) => (
+                                    <button
+                                        key={slide.id}
+                                        type="button"
+                                        className={`h-1.5 rounded-full transition-all motion-reduce:transition-none ${
+                                            activeHeroSlide === index
+                                                ? "w-5 bg-white"
+                                                : "w-1.5 bg-white/50 hover:bg-white/80"
+                                        }`}
+                                        aria-label={t("Show product :number", {
+                                            number: index + 1,
+                                        })}
+                                        aria-current={
+                                            activeHeroSlide === index
+                                                ? "true"
+                                                : undefined
+                                        }
+                                        onClick={() => setActiveHeroSlide(index)}
                                     />
-                                </Button>
-                                <div className="flex items-center justify-center gap-1.5">
-                                    {heroSlides.map((slide, index) => (
-                                        <button
-                                            key={slide.id}
-                                            type="button"
-                                            className={`h-2 rounded-full transition-all motion-reduce:transition-none ${
-                                                activeHeroSlide === index
-                                                    ? "w-6 bg-primary"
-                                                    : "w-2 bg-primary/25 hover:bg-primary/50"
-                                            }`}
-                                            aria-label={t("Show product :number", {
-                                                number: index + 1,
-                                            })}
-                                            aria-current={
-                                                activeHeroSlide === index
-                                                    ? "true"
-                                                    : undefined
-                                            }
-                                            onClick={() =>
-                                                setActiveHeroSlide(index)
-                                            }
-                                        />
-                                    ))}
-                                </div>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="icon"
-                                    className="size-9 shrink-0 rounded-full border-border bg-card"
-                                    aria-label={t("Next product")}
-                                    onClick={() =>
-                                        setActiveHeroSlide(
-                                            (current) =>
-                                                (current + 1) %
-                                                heroSlides.length,
-                                        )
-                                    }
-                                >
-                                    <ChevronRight
-                                        className="size-4"
-                                        aria-hidden="true"
-                                    />
-                                </Button>
+                                ))}
                             </div>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="size-9 rounded-full border border-white/40 bg-white/15 text-white backdrop-blur-md hover:bg-white/25 hover:text-white"
+                                aria-label={t("Next product")}
+                                onClick={() =>
+                                    setActiveHeroSlide(
+                                        (current) => (current + 1) % heroSlides.length,
+                                    )
+                                }
+                            >
+                                <ChevronRight className="size-4" aria-hidden="true" />
+                            </Button>
                         </div>
-                        <aside className="flex flex-col justify-between gap-3 rounded-[1.5rem] border border-border bg-card p-4 shadow-sm sm:p-5">
-                            <div>
-                                <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                                    {t("Made with care")}
-                                </p>
-                                <p className="mt-2 text-3xl font-bold tracking-tight text-foreground">100%</p>
-                                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                                    {t("handmade pieces")}
-                                </p>
-                            </div>
-                            <div className="space-y-2 text-xs text-muted-foreground">
-                                <span className="flex items-center gap-2">
-                                    <Check className="size-4 text-accent" aria-hidden="true" />
-                                    {t("Small-batch craft")}
-                                </span>
-                                <span className="flex items-center gap-2">
-                                    <ShieldCheck className="size-4 text-accent" aria-hidden="true" />
-                                    {t("Secure payments")}
-                                </span>
-                            </div>
-                            <Link to="/products" className="inline-flex items-center justify-between rounded-lg border border-border bg-secondary px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground">
-                                {t("Shop collection")}
-                                <ArrowRight className="size-3.5" aria-hidden="true" />
-                            </Link>
-                        </aside>
                     </div>
                 </div>
             </section>
@@ -543,9 +432,9 @@ export default function Home() {
             <section className="grid gap-3 rounded-2xl border border-border bg-card px-4 py-4 text-sm sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
                 {[
                     [Truck, "Nationwide delivery", "Across Bangladesh"],
-                    [HeartHandshake, "Quality guarantee", "Made with care"],
+                    [HeartHandshake, "Quality guarantee", "Trusted selection"],
                     [ShieldCheck, "Secure payments", "Protected checkout"],
-                    [Sparkles, "Made to order", "Small-batch pieces"],
+                    [Sparkles, "Curated picks", "Everyday essentials"],
                 ].map(([Icon, title, description]) => (
                     <div key={title} className="flex items-center gap-3">
                         <Icon className="size-5 shrink-0 text-accent" aria-hidden="true" />

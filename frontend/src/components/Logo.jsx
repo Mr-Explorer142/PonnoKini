@@ -1,7 +1,7 @@
 import useIsDark from "@/hooks/useIsDark";
 
-const LIGHT_LOGO = "/ronge-aka-golpo-logo.svg";
-const DARK_LOGO = "/ronge-aka-golpo-logo-dark.svg";
+const LIGHT_LOGO = "/ponnokini-logo-light.svg";
+const DARK_LOGO = "/ponnokini-logo-dark.svg";
 
 export default function Logo({ className = "h-9 w-auto" }) {
     const isDark = useIsDark();
@@ -9,9 +9,9 @@ export default function Logo({ className = "h-9 w-auto" }) {
     return (
         <img
             src={isDark ? DARK_LOGO : LIGHT_LOGO}
-            alt="Ronge Aka Golpo"
-            width={582}
-            height={200}
+            alt="PonnoKini"
+            width={365}
+            height={80}
             className={className}
         />
     );
