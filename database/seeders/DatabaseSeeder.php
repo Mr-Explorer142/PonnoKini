@@ -34,6 +34,18 @@ class DatabaseSeeder extends Seeder
 
         $admin->assignRole($adminRole);
 
+        // Demo customer for recruiters/visitors (no sign-up needed)
+        $demoCustomer = User::firstOrCreate(
+            ['email' => 'demo@ponnokini.com'],
+            [
+                'name' => 'Demo Customer',
+                'password' => 'Demo@123456',
+                'email_verified_at' => now(),
+            ],
+        );
+
+        $demoCustomer->assignRole($customerRole);
+
         foreach (BangladeshAddressFactory::examples() as $index => $address) {
             $customer = User::firstOrCreate(
                 ['email' => 'sample-customer-'.($index + 1).'@example.com'],

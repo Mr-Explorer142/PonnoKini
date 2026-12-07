@@ -101,7 +101,7 @@ function ProductGallery({ product }) {
     const activeImage = images[Math.min(activeIndex, images.length - 1)];
 
     return (
-        <div className="min-w-0">
+        <div className="mx-auto w-full min-w-0 max-w-[34rem] lg:mx-0">
             <ProductImageFrame
                 src={activeImage}
                 alt={product.name}

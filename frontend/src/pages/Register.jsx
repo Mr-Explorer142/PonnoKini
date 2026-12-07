@@ -136,6 +136,18 @@ export default function Register() {
                         </Button>
                     </form>
 
+                    <div className="mt-6 rounded-xl border border-border bg-muted/30 p-4">
+                        <p className="text-small font-semibold text-foreground">
+                            {t("Want to explore as a recruiter or visitor?")}
+                        </p>
+                        <p className="mt-1 text-small text-muted-foreground">
+                            {t("Go to the login page and sign in as a demo user or demo admin to see the full app.")}
+                        </p>
+                        <Button asChild variant="outline" size="sm" className="mt-3">
+                            <Link to="/login">{t("Go to login")}</Link>
+                        </Button>
+                    </div>
+
                     <div className="my-6 flex items-center gap-3">
                         <Separator className="flex-1" />
                         <span className="text-caption font-semibold tracking-wide text-muted-foreground uppercase">

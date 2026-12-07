@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams, Link } from "react-router-dom";
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -17,9 +17,28 @@ import { useAuthStore } from "@/store/useAuthStore";
 import SocialLoginButtons from "@/components/SocialLoginButtons";
 import { t } from "@/i18n";
 
+const DEMO_ACCOUNTS = [
+    {
+        key: "customer",
+        label: "Demo user",
+        email: "demo@ponnokini.com",
+        password: "Demo@123456",
+        note: "Browse and shop as a customer",
+    },
+    {
+        key: "admin",
+        label: "Demo admin",
+        email: "admin@example.com",
+        password: "Admin@123456",
+        note: "Explore the admin dashboard",
+    },
+];
+
 export default function Login() {
-    const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
+    const location = useLocation();
+    const demoPrefill = location.state?.demo;
+    const [email, setEmail] = useState(demoPrefill?.email ?? "");
+    const [password, setPassword] = useState(demoPrefill?.password ?? "");
 
     const { login, loading, error } = useAuthStore();
     const navigate = useNavigate();
@@ -49,6 +68,11 @@ export default function Login() {
                       : "/products",
             );
         }
+    };
+
+    const fillDemoAccount = (account) => {
+        setEmail(account.email);
+        setPassword(account.password);
     };
 
     return (
@@ -130,6 +154,49 @@ export default function Login() {
                             {t("Sign in")}
                         </Button>
                     </form>
+
+                    <div className="mt-6 rounded-xl border border-border bg-muted/30 p-4">
+                        <p className="text-small font-semibold text-foreground">
+                            {t("Demo access for recruiters & visitors")}
+                        </p>
+                        <p className="mt-1 text-caption text-muted-foreground">
+                            {t("No sign-up needed. Use a demo account to explore the full app.")}
+                        </p>
+                        <div className="mt-3 space-y-3">
+                            {DEMO_ACCOUNTS.map((account) => (
+                                <div
+                                    key={account.key}
+                                    className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-background p-3 sm:flex-row sm:items-center sm:justify-between"
+                                >
+                                    <div className="min-w-0">
+                                        <p className="text-small font-medium text-foreground">
+                                            {t(account.label)}
+                                        </p>
+                                        <p className="mt-0.5 truncate text-caption text-muted-foreground">
+                                            <span className="font-medium text-foreground/80">{t("Email")}:</span>{" "}
+                                            {account.email}
+                                        </p>
+                                        <p className="truncate text-caption text-muted-foreground">
+                                            <span className="font-medium text-foreground/80">{t("Password")}:</span>{" "}
+                                            {account.password}
+                                        </p>
+                                        <p className="mt-0.5 text-caption text-muted-foreground">
+                                            {t(account.note)}
+                                        </p>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        className="shrink-0"
+                                        onClick={() => fillDemoAccount(account)}
+                                    >
+                                        {t("Use demo")}
+                                    </Button>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
 
                     <div className="my-6 flex items-center gap-3">
                         <Separator className="flex-1" />

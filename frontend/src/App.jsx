@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useState } from "react";
-import { Link, Navigate, Route, Routes } from "react-router-dom";
-import { useLocation } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import OAuthCallback from "./pages/OAuthCallback";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import Login from "./pages/Login";
@@ -36,6 +35,16 @@ import { useLocale } from "./locale-context";
 import { t } from "./i18n";
 
 const AdminDashboard = lazy(() => import("./pages/admin/Dashboard"));
+
+function ScrollToTop() {
+    const { pathname } = useLocation();
+
+    useLayoutEffect(() => {
+        window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    }, [pathname]);
+
+    return null;
+}
 
 function HomeRoute() {
     const user = useAuthStore((state) => state.user);
@@ -92,6 +101,7 @@ function App() {
             data-language={language}
             className="flex min-h-screen flex-col bg-background text-foreground"
         >
+            <ScrollToTop />
             {!isAdminPage && <Navbar theme={theme} onToggleTheme={toggleTheme} />}
             <main
                 className={
